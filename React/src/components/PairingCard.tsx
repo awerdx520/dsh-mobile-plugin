@@ -39,7 +39,6 @@ import {
   type StatusView,
 } from '../lib/api.ts'
 import { usePairingCompletion } from '../lib/usePairingCompletion.ts'
-import { AutoUpdateSection } from './AutoUpdateSection.tsx'
 import { DevicesCard } from './DevicesCard.tsx'
 import { ALIGNED_ROWS, InfoList, InfoRow } from './InfoRow.tsx'
 import { InfoMark } from './InfoMark.tsx'
@@ -253,7 +252,6 @@ export function PairingCard({
               onChangeControlReport={onChangeControlReport}
             />
           </InfoList>
-          <AutoUpdateSection />
         </div>
       </div>
 

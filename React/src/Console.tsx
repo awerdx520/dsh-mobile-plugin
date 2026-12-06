@@ -1,3 +1,4 @@
+// 2026-12-06：撤掉赞助按钮，顶栏这一排只剩 Star 与下载 APP。
 // 2026-12-03：撤掉群码入口，顶栏这一排只剩 Star 与赞助两颗。
 // 2026-11-29：端口设置入口挪到连接卡局域网端口那行的图标按钮，顶栏文字按钮撤掉。
 // 2026-11-29：顶栏语音入口接入 Button 组件。
@@ -40,8 +41,6 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@a
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { CloudflareDialog } from './components/CloudflareDialog.tsx'
-import { CloudflarePage } from './components/CloudflarePage.tsx'
-import { GlobalLinesPage } from './components/GlobalLinesPage.tsx'
 import { ConnectionCard } from './components/ConnectionCard.tsx'
 import { LanguageMenu } from './components/LanguageMenu.tsx'
 import { NetworkPanel } from './components/NetworkPanel.tsx'
@@ -50,14 +49,12 @@ import { ConsoleThemeToggle } from './components/ThemeToggle.tsx'
 import { DevicesCard } from './components/DevicesCard.tsx'
 import { FloatingActions } from './components/FloatingActions.tsx'
 import { InboxCard } from './components/InboxCard.tsx'
-import type { Issue } from './components/IssueMark.tsx'
 import { PairingCard } from './components/PairingCard.tsx'
 import { P2PDialog } from './components/P2PDialog.tsx'
 import { PortDialog } from './components/PortDialog.tsx'
 import { PortConflictDialog, portConflictReason } from './components/PortConflictDialog.tsx'
 import { RelayConfigDialog } from './components/RelayConfigDialog.tsx'
 import { TailcatDialog } from './components/TailcatDialog.tsx'
-import { UpdateCard } from './components/UpdateCard.tsx'
 import { VoicePage } from './components/VoicePage.tsx'
 import {
   apiGet,
@@ -75,7 +72,7 @@ import {
 import { Dot } from './components/InfoRow.tsx'
 import { type Tone } from './lib/format.ts'
 import { pageVisible } from './lib/embed-visibility.ts'
-import { hashOfPage, pageFromHash, type NetworkPage, type NetworkProvider, type ProviderPage } from './lib/network-region.ts'
+import { hashOfPage, pageFromHash, type NetworkPage } from './lib/network-region.ts'
 import { reportPanelState } from './lib/panel-load.ts'
 import { t } from './lib/i18n/index.ts'
 import { useNotify } from './lib/notify.ts'
@@ -106,8 +103,6 @@ export function Console() {
   const [pairingError, setPairingError] = useState('')
   const [addresses, setAddresses] = useState<AddressBook | null>(null)
   const [addressError, setAddressError] = useState('')
-  /** 更新卡报上来的版本对不上详情，挂到左列「运行中版本」那行。 */
-  const [versionIssues, setVersionIssues] = useState<Issue[]>([])
   /**
    * 网络配置铺在首页；只有线路分页（国内 / 国际 → 服务商各一页）是独立页，地址进 hash，
    * 刷新与前进后退都停在同一页。
@@ -136,17 +131,7 @@ export function Console() {
   }
   /** 网络配置铺在首页；这一格留个锚点，方便以后从别处滚进来。 */
   const configRef = useRef<HTMLDivElement | null>(null)
-  /** 进地区子页：地址栏留一层历史，浏览器返回键就回首页（网络配置在首页）。 */
-  const openRegion = (region: 'global') => showPage(region)
   const backToHome = () => showPage('home', true)
-  /** 进服务商页：地址栏留一层历史，浏览器返回键回地区页。 */
-  const openProvider = (provider: NetworkProvider) => {
-    // 现在只有 Cloudflare 还有自己的服务商页；国内走原地一键接入，不再有 ZeroNews 子页。
-    if (provider !== 'cloudflare') return
-    showPage('global/cloudflare' as ProviderPage)
-  }
-  /** 从服务商页退回它所属的地区页（不堆历史）。 */
-  const backToRegion = (region: 'global') => showPage(region, true)
   const [portOpen, setPortOpen] = useState(false)
   const [tailcatOpen, setTailcatOpen] = useState(false)
   const [p2pOpen, setP2POpen] = useState(false)
@@ -320,13 +305,6 @@ export function Console() {
       }
     })
 
-  const restartSidecar = () =>
-    act('restart', async () => {
-      const payload = await apiPost<{ status: StatusView }>('/api/relay/restart-sidecar')
-      setStatus(payload.status)
-      notify('soft', t('panel.shell.sidecarRestarted'))
-    })
-
   /**
    * 保存网络配置。
    *
@@ -439,7 +417,7 @@ export function Console() {
           <Badge variant="soft" size="sm">
             {status.appVersion || t('panel.shell.unknownVersion')}
           </Badge>
-          {/* 2026-11-17 用户要求：Star / 赞助从页面悬浮挪进顶栏、挨着左侧设备名。 */}
+          {/* 2026-11-17 用户要求：Star 从页面悬浮挪进顶栏、挨着左侧设备名；赞助那颗 2026-12-06 已撤。 */}
           <FloatingActions compact />
         </div>
         {busy ? (
@@ -515,14 +493,6 @@ export function Console() {
             </div>
           </div>
 
-          {/* 这一排没有内容了，撤掉固定高度与分隔线。组件留着，版本对不上的提示还挂在它上面。 */}
-          <UpdateCard
-            bare
-            version={status.appVersion || ''}
-            busy={busy}
-            onRestartSidecar={() => void restartSidecar()}
-            onIssues={setVersionIssues}
-          />
         </Card>
 
         {/* 网络配置：首页第二行（顶栏整卡之下、连接与设备之上）。 */}
@@ -538,7 +508,6 @@ export function Console() {
             onSave={(patch) => void saveConfig(patch)}
             onSavePreferred={(address) => void savePreferredLanAddress(address)}
             onProviderChanged={() => void loadStatus()}
-            onOpenProvider={openProvider}
           />
         </div>
 
@@ -552,7 +521,6 @@ export function Console() {
               portAdjusted={pairing?.lanPortAdjusted}
               onOpenPortSettings={() => setPortOpen(true)}
               version={status.appVersion || ''}
-              versionIssues={versionIssues}
               onStopFrp={stopFrpTunnel}
               onManageTailcat={() => setTailcatOpen(true)}
               onManageP2P={() => setP2POpen(true)}
@@ -577,19 +545,6 @@ export function Console() {
       <VoicePage
         open={page === 'voice'}
         onOpenChange={(next) => (next ? showPage('voice') : backToHome())}
-      />
-
-      <GlobalLinesPage
-        open={page === 'global'}
-        onOpenChange={(next) => (next ? openRegion('global') : backToHome())}
-        onOpenProvider={openProvider}
-      />
-
-      <CloudflarePage
-        open={page === 'global/cloudflare'}
-        onOpenChange={(next) => (next ? openProvider('cloudflare') : backToRegion('global'))}
-        status={status}
-        onChanged={() => void loadStatus()}
       />
 
       <TailcatDialog open={tailcatOpen} onOpenChange={setTailcatOpen} onChanged={() => void loadStatus()} />

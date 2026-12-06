@@ -377,7 +377,7 @@ test('盘上存的是认不出的值时，当作跟随浏览器', async () => {
   assert.equal(core.panelLanguage(), 'ko');
 });
 
-test('右上角两颗按钮：同一处渲染，两个入口共用一份外壳', () => {
+test('顶栏那排按钮：同一处渲染，两个入口共用一份外壳', () => {
   const read = (...parts) => fs.readFileSync(path.join(SRC, ...parts), 'utf8');
 
   // 外壳：页面本体 + 那组按钮，并且**订阅了语言**（不订阅就换不动语言）。
@@ -390,7 +390,9 @@ test('右上角两颗按钮：同一处渲染，两个入口共用一份外壳',
   const consoleSrc = read('Console.tsx');
   assert.match(consoleSrc, /<FloatingActions compact \/>/, 'Console 顶栏要渲染那排按钮');
   const actions = read('components', 'FloatingActions.tsx');
-  assert.match(actions, /<SponsorButton[^>]*>\s*<DownloadAppButton|SponsorButton[\s\S]{0,120}DownloadAppButton/, '下载 APP 紧跟在赞助右边');
+  assert.match(actions, /<StarButton[^>]*>\s*<DownloadAppButton|StarButton[\s\S]{0,120}DownloadAppButton/, '下载 APP 紧跟在 Star 右边');
+  assert.doesNotMatch(actions, /SponsorButton/, '赞助那颗已撤掉');
+  assert.doesNotMatch(shell, /PartnerRail/, '右侧「赞助·合作」刘海已撤掉');
   // 2026-11-24 需求变更：配置已铺在首页，顶栏那颗「网络配置」按钮多余、撤掉。
   assert.doesNotMatch(consoleSrc, /extraActions=\{[\s\S]{0,200}panel\.pairing\.openConfig/, '顶栏不再摆网络配置按钮');
   assert.doesNotMatch(consoleSrc, /panel\.pairing\.checkNetwork|SelfCheckDialog/, '检查网络按钮与弹窗入口已撤');
@@ -413,12 +415,11 @@ test('右上角两颗按钮：同一处渲染，两个入口共用一份外壳',
   const toggle = read('components', 'ThemeToggle.tsx');
   assert.doesNotMatch(toggle, /export function ThemeToggle\(/, '两档版日夜按钮已撤，别再回来');
   assert.match(toggle, /export function ConsoleThemeToggle\(/, '三档版日夜按钮是现在唯一的实现');
-  // 2026-11-26 需求变更：用户要求顶栏那三颗（重启 / 检查更新 / 收件箱）从前端撤掉，
-  // 功能逻辑与接口不动——Console 不再给更新卡落脚点，更新卡那份按钮代码留着。
-  assert.doesNotMatch(consoleSrc, /setUpdateActionsSlot/, '顶栏不再给更新按钮留落脚点');
-  const update = read('components', 'UpdateCard.tsx');
-  assert.match(update, /createPortal\(/, '更新按钮借 portal 画到顶栏，逻辑仍归更新卡');
-  assert.match(update, /size="icon-md"/, '顶栏那两颗是图标按钮');
+  // 2026-12-06 需求变更：更新功能整体撤掉——控制台不再挂更新卡，组件、客户端与领域表一并删除。
+  assert.doesNotMatch(consoleSrc, /UpdateCard|versionIssues/, '控制台不再挂更新卡');
+  for (const gone of ['components/UpdateCard.tsx', 'components/AutoUpdateSection.tsx', 'lib/relayUpdate.ts', 'lib/market.ts']) {
+    assert.equal(fs.existsSync(path.join(SRC, gone)), false, `${gone} 已随更新功能删除`);
+  }
   for (const file of ['ThemeToggle.tsx', 'LanguageMenu.tsx']) {
     assert.doesNotMatch(read('components', file), /fixed /, `${file} 不许自己钉坐标，按钮归各页顶栏`);
   }

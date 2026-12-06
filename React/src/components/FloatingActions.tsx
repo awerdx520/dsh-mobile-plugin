@@ -1,10 +1,11 @@
 /**
+ * 2026-12-06：撤掉「赞助」按钮，这一排只剩 Star 与下载 APP。
  * 2026-12-04：合作推广入口改为右侧刘海面板，顶栏这一排不再挂「合作渠道」。
- * 顶栏左侧那排附属按钮：给个 Star / 赞助。
+ * 顶栏左侧那排附属按钮：给个 Star / 下载 APP。
  *
  * **只有一份实现**（2026-11-13 抽出，2026-11-17 从悬浮改顶栏）：外壳 `Shell` 与控制台
  * 演示场景都要挂它，各写一遍必然两处各摆一个坐标、迟早错开。顺序从左到右是
- * Star → 赞助。合作推广入口走右侧 `PartnerRail`，不在这里重复。
+ * Star → 下载 APP。合作与赞助入口都已撤掉，这里不再有。
  *
  * 原先是贴页面左下角的悬浮胶囊（`fixed start-5 bottom-4`）；2026-11-17 用户要求挪进
  * 控制台顶栏、挨着左侧那组设备信息，于是改成**横排的一组**：去掉 `fixed` 与悬浮阴影，
@@ -13,7 +14,6 @@
  * 2026-11-20 用户要求：「下载 APP」跟着这一组走。
  */
 import { DownloadAppButton } from './DownloadAppButton.tsx'
-import { SponsorButton } from './SponsorButton.tsx'
 import { StarButton } from './StarButton.tsx'
 
 type Props = {
@@ -25,7 +25,6 @@ export function FloatingActions({ compact = false }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <StarButton compact={compact} />
-      <SponsorButton compact={compact} />
       <DownloadAppButton size="sm" variant="ghost" className="px-2" />
     </div>
   )

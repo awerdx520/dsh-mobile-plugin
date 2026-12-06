@@ -1,8 +1,9 @@
 /**
+ * 2026-12-06：撤掉赞助按钮，这一排只剩 Star 与下载 APP。
  * 2026-12-03：撤掉群码入口，这一排只剩 Star 与赞助两颗。
  * 「给个 Star」按钮，点一下直接开 GitHub 仓库页。
  *
- * 与「赞助」同一排：2026-11-17 从页面悬浮挪进控制台顶栏左侧，两颗横排，
+ * 与「下载 APP」同一排：2026-11-17 从页面悬浮挪进控制台顶栏左侧，横排，
  * 由 `FloatingActions` 统一编排（顺序、间距都在那一层），这里只管自己这颗按钮。
  *
  * **点开就是外链，不开弹窗**：求 star 这件事一句话说完就够，弹窗只会让人多点一下；
@@ -32,7 +33,7 @@ function GithubMark() {
 }
 
 export function StarButton({ compact = false }: { compact?: boolean } = {}) {
-  // 两颗的横排编排归 `FloatingActions`；这里只管自己这颗按钮。
+  // 这一排的横排编排归 `FloatingActions`；这里只管自己这颗按钮。
   return (
     <a
       href={PLUGIN_REPO_URL}

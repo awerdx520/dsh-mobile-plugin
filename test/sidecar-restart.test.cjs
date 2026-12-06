@@ -85,26 +85,18 @@ test('并发重启必须串行，否则两次重启会互相 stop 掉对方刚�
   assert.match(src, /restartInFlight = null[\s\S]*?\}\)\(\)\n\s*return restartInFlight/, 'finally 里必须清掉 in-flight 标记')
 })
 
-test('重启按钮在控制台顶栏，失败时在界面上显式标红', () => {
-  // 从 0.1.48 起界面搬进宿主吐的网页（React/）；2026-10 又撤掉「插件更新」那张卡，设置项
-  // 只剩一个网页入口。**2026-11-24 用户要求**：重启与检查更新从更新卡挪到控制台顶栏，
-  // 做成图标按钮。按钮的 JSX 与文案仍留在更新卡里（借 portal 画到顶栏），所以断言钉的是
-  // 「更新卡里有字典键 + 顶栏有落脚点」，别把守卫删掉 —— 它管的是「界面上必须能触发重启，
-  // 而且失败必须看得见」。
-  // 宿主面一点没变：路由还在，只是页面不再由 lib/client.js 画。
+test('重启 sidecar 的面板按钮已随更新功能撤掉，宿主路由保留', () => {
+  // 从 0.1.48 起界面搬进宿主吐的网页（React/）。**2026-12-06 用户要求**：更新功能整体撤掉，
+  // 面板里不再有任何重启 sidecar 的按钮；宿主路由保留，移动端的 Sidecar 自动重启仍靠它。
   const routes = read(path.join(PKG_DIR, 'lib', 'routes', 'control-plane.js'))
   assert.match(routes, /'\/api\/relay\/restart-sidecar'/, '宿主仍要提供重启路由')
   const app = read(path.join(PKG_DIR, 'React', 'src', 'Console.tsx'))
-  assert.match(app, /apiPost<\{ status: StatusView \}>\('\/api\/relay\/restart-sidecar'\)/, '网页版要能触发重启')
-  assert.match(app, /<Alert variant="error">/, '重启失败要在界面上显式标红')
-  // 2026-10-24 海外发布这轮把面板**整页**国际化了（正是 2026-10-11 说的「要国际化就整页
-  // 一起做」）：文案搬进 `React/src/lib/i18n/messages/`，组件里只留键。所以这条断言改成
-  // 钉「那颗按钮用的是字典键」，原话在 `panel.update.restartSidecar` 里（五门语言各一份）。
-  const card = read(path.join(PKG_DIR, 'React', 'src', 'components', 'UpdateCard.tsx'))
-  assert.ok(card.includes('panel.update.restartSidecar'), '图标按钮的文案要来自字典（重启 sidecar 那条键）')
-  // 2026-11-26 需求变更：用户要求顶栏按钮从前端撤掉，重启的逻辑与这条路由都保留。
-  const panel = read(path.join(PKG_DIR, 'React', 'src', 'Console.tsx'))
-  assert.doesNotMatch(panel, /setUpdateActionsSlot/, '顶栏不再给更新按钮留落脚点')
+  assert.match(app, /<Alert variant="error">/, '状态读取失败仍要显式标红')
+
+  // 2026-12-06 需求变更：更新功能整体撤掉——面板里不再有任何重启 sidecar 的按钮，
+  // 宿主路由保留（移动端 Sidecar 自动重启仍靠它）。
+  assert.doesNotMatch(app, /restart-sidecar/, '面板不再触发 sidecar 重启')
+  assert.doesNotMatch(app, /UpdateCard|versionIssues/, '更新卡与版本提示一并撤掉')
   assert.equal(
     fs.existsSync(path.join(PKG_DIR, 'React', 'src', 'lib', 'i18n.ts')),
     false,

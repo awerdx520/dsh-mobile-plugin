@@ -90,13 +90,13 @@ You pick the permission tier on the computer when pairing:
 
 Installing the phone app is only the first step; the plugin on this side is what connects it.
 
-In DeepSeek Harness, open **Settings → Plugins**, search for and install `dsh-mobile-plugin`, then open **Settings → Mobile → Open configuration page** to pair. The pairing QR code, the current listening address and the relay status all live on that page, and everything the phone does starts there. The plugin updates automatically; an update usually does not need a DeepSeek Harness restart.
+In DeepSeek Harness, open **Settings → Plugins**, search for and install `dsh-mobile-plugin`, then open **Settings → Mobile** to pair — since 2026-12-06 that entry is the configuration page itself, no separate external page is opened. The pairing QR code, the current listening address and the relay status all live there, and everything the phone does starts there. The plugin updates automatically; an update usually does not need a DeepSeek Harness restart.
 
 To run on a server with no display, see [headless deployment and config endpoints](docs/headless-deploy.md) — local endpoints, the mobile API and session cleanup are documented there.
 
 ### Automatic updates and update verification
 
-The plugin updates itself by default; to stop it updating on its own, turn it off in the plugin panel. It is on by default so the plugin keeps pace with the DSH version — when DSH makes a major upgrade, an outdated plugin is easy to leave behind and can simply stop working, and staying current avoids that trap.
+The plugin updates itself by default; the panel no longer exposes a switch for it. It is on by default so the plugin keeps pace with the DSH version — when DSH makes a major upgrade, an outdated plugin is easy to leave behind and can simply stop working, and staying current avoids that trap.
 
 Before installing a desktop full-package OTA update, the client first verifies an Ed25519 signature: the publisher signs the version, platform, channel, the package's sha256 and the download URL with a private key, and the client checks it against a built-in public key — if the signature does not verify, the update is not installed. The signing private key is kept offline, never alongside the release server, and the relay never has it.
 
@@ -121,10 +121,6 @@ That made two constraints hard. One is networking: no public IP, no port forward
 If that is awkward, email <admin@wnluo.com> or <wnluo2@gmail.com>. If it works well for you, a star on the repository is the most concrete way to help.
 
 Privacy policy: [PRIVACY.md](PRIVACY.md). Support and FAQ: [SUPPORT.md](SUPPORT.md).
-
-## Sponsorship & partnership
-
-Companies or products that want to support the project's long-term maintenance can see the [sponsorship & partnership page](https://ai-hub.wnluo.com/sponsor) — or email <admin@wnluo.com> about working together. Sponsorship funds ongoing maintenance and releases; it buys acknowledgement and a channel to talk, not feature unlocks and not special privileges, and it does not imply any affiliation with, or endorsement by, DeepSeek. Individuals who want to help can star the repository, use the "Donate" entry in the app's settings, or support via [Afdian](https://ifdian.net/a/AI-HUB) (WeChat Pay / Alipay).
 
 ## Repository map
 

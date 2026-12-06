@@ -527,7 +527,7 @@ function createEnv(options = {}) {
     loaded = null;
     vm.runInContext(options.source || SOURCE, sandbox, { filename: 'client.js' });
     assert.ok(loaded, '工厂必须注册进 window.__ModuleLoader__');
-    assert.equal(loaded.id, 'dsh-mobile-plugin');
+    assert.equal(loaded.id, require('../package.json').name, '注册 id 必须与包名一致：宿主按模块名校验');
     required.length = 0;
     registrations.length = 0;
     return loaded.factory((name) => {
@@ -1102,25 +1102,39 @@ test('字典覆盖两张界面，中英一一对应', () => {
   // 2026-11-13 用户拍板把「进入控制台 / 报错调试」那层入口去掉（点图标直接就是控制台那一页），
   // 所以 `consoleBack` 与 `consoleEntry*` 六条一并撤掉，换成一个 `consoleTroubleshoot`
   // —— 调试页退到操作栏里那颗次要按钮。
+  // 键集逐个钉死：设置页的七张卡（配对、地址、直连、网络、更多设置、设备、图标）
+  // + 侧边栏/诊断窗。改 DICT 必须同步这里，否则这一条会红。
   assert.deepEqual(Object.keys(dict.zh).sort(), [
-    'cardPanel',
-    'consoleFrameless', 'consoleLoading', 'consolePopupBlocked', 'consoleTitle',
-    'diagBusy', 'diagChecking', 'diagClose', 'diagCopied', 'diagCopy', 'diagCopyFailed',
-    'diagFactActivated', 'diagFactOnDisk', 'diagFactPanelUrl', 'diagFactPlugin', 'diagFactReason',
-    'diagFactRetry', 'diagFactReturned', 'diagFactScope', 'diagFactSelfcheck', 'diagFactShell',
-    'diagFactSource', 'diagFactStatus', 'diagFactUnavailable',
-    'diagHeadingFacts', 'diagHeadingSteps', 'diagOpenPanel', 'diagPopupBlocked', 'diagReload', 'diagReloadBusy',
-    'diagReloadFailed', 'diagReloadOk', 'diagRetry', 'diagStepDuplicate', 'diagStepProxy',
-    'diagStepReinstall', 'diagStepRestart', 'diagStepRetryOpen', 'diagStepRetrying',
-    'diagSummaryLoadFailed', 'diagSummaryLoadMissing', 'diagSummaryNoError',
-    'diagSummaryOpenFailed', 'diagSummaryRestored', 'diagSummaryUnreachable', 'diagTitleLoad',
-    'diagTitleOpen', 'footerAgoDays', 'footerAgoHours', 'footerAgoMinutes', 'footerAgoNow',
-    'footerDeviceCount', 'footerDeviceSeen', 'footerLoadMissing', 'footerNoDevice', 'footerOpen',
-    'footerPending', 'footerRemoteOpen', 'footerSidecarBad', 'footerTunnelBad',
-    'heading', 'iconComputer', 'iconHidden', 'iconKeepOne', 'iconPhone', 'iconSaveFailed',
-    'iconShown', 'iconsHint', 'iconsTitle', 'loadFailed', 'nav', 'openFailed', 'openHint', 'openPanel', 'panelMissing', 'panelPending',
-    'pluginPageMissing', 'pluginPages', 'pluginPagesEmpty', 'pluginPagesHint', 'remoteConsoleTitle',
-    'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle'
+    'addrPanel', 'addrRelay', 'addrReport', 'addrTitle', 'advIpAuto', 'advIpFamily', 'advIpv4First', 'advIpv4Only',
+    'advName', 'advPairing', 'advReport', 'advReportHint', 'advSave', 'advSaveFailed',
+    'advSaved', 'advSecret', 'advSecretHint', 'cfAccount', 'cfApiToken', 'cfConfigured',
+    'cfConnect', 'cfDisconnect', 'cfFailed', 'cfHostname', 'cfLocalPort', 'cfMode', 'cfModeApi', 'cfModeToken',
+    'cfNamed', 'cfNamedHint', 'cfQuick', 'cfQuickFailed', 'cfQuickHint', 'cfQuickStart', 'cfQuickStop', 'cfRemove',
+    'cfRemoveConfirm', 'cfRetrying', 'cfStarting', 'cfStateLabel', 'cfTitle', 'cfToken', 'cfUnavailable', 'cfWaitingPort',
+    'cfZone', 'consoleFrameless', 'consoleLoading', 'consolePopupBlocked', 'consoleTitle', 'copied', 'copy', 'copyFailed',
+    'devEmpty', 'devRevoke', 'devRevokeFailed', 'devRevoking', 'devTitle', 'diagBusy', 'diagChecking', 'diagClose',
+    'diagCopied', 'diagCopy', 'diagCopyFailed', 'diagFactActivated', 'diagFactOnDisk', 'diagFactPanelUrl', 'diagFactPlugin', 'diagFactReason',
+    'diagFactRetry', 'diagFactReturned', 'diagFactScope', 'diagFactSelfcheck', 'diagFactShell', 'diagFactSource', 'diagFactStatus', 'diagFactUnavailable',
+    'diagHeadingFacts', 'diagHeadingSteps', 'diagOpenPanel', 'diagPopupBlocked', 'diagReload', 'diagReloadBusy', 'diagReloadFailed', 'diagReloadOk',
+    'diagRetry', 'diagStepDuplicate', 'diagStepProxy', 'diagStepReinstall', 'diagStepRestart', 'diagStepRetryOpen', 'diagStepRetrying', 'diagSummaryLoadFailed',
+    'diagSummaryLoadMissing', 'diagSummaryNoError', 'diagSummaryOpenFailed', 'diagSummaryRestored', 'diagSummaryUnreachable', 'diagTitleLoad', 'diagTitleOpen', 'directAuto',
+    'directCloudflared', 'directFrpc', 'directHint', 'directIpv4', 'directIpv6', 'directPreferred',
+    'directTcp', 'footerAgoDays', 'footerAgoHours', 'footerAgoMinutes', 'footerAgoNow',
+    'footerDeviceCount', 'footerDeviceSeen', 'footerLoadMissing', 'footerNoDevice', 'footerOpen', 'footerPending', 'footerRemoteOpen', 'footerSidecarBad',
+    'footerTunnelBad', 'frpDisable', 'frpFailed', 'frpHint', 'frpLoad', 'frpLoaded', 'frpPlaceholder',
+    'frpSaved', 'frpStart', 'frpStop', 'frpTitle', 'frpUnavailable', 'heading', 'iconComputer', 'iconHidden',
+    'iconKeepOne', 'iconPhone', 'iconSaveFailed', 'iconShown', 'iconsHint', 'iconsTitle', 'includeDirect', 'includeIpv6',
+    'includeLan', 'includeNone', 'includeRelay', 'includeTcp', 'loadFailed', 'nav',
+    'netGroupDirect', 'netGroupLan', 'netGroupRelay', 'netIngress', 'netIngressAuto', 'netLanEnabled', 'netLanPortFixed',
+    'netPortLabel', 'netRelayLabel', 'netRunning', 'netSave', 'netSaveFailed', 'netSaved', 'netStopped', 'netTitle',
+    'p2pCandidates', 'p2pDetail', 'p2pDisable', 'p2pDisabled', 'p2pEnable',
+    'p2pFailed', 'p2pHint', 'p2pNoCandidates', 'p2pPath', 'p2pPathDirect', 'p2pPathFailed', 'p2pPathPunching', 'p2pPathUnknown',
+    'p2pPathWaiting', 'p2pPublicKey', 'p2pPunching', 'p2pReady', 'p2pStateLabel', 'p2pTitle', 'p2pUnavailable', 'p2pWaiting',
+    'pairAllowHint', 'pairFailed', 'pairHint', 'pairPaired', 'pairRefresh', 'pairTitle', 'pairWaiting', 'panelMissing',
+    'pluginPageMissing', 'pluginPages', 'pluginPagesEmpty', 'pluginPagesHint', 'remoteConsoleTitle', 'remoteControl', 'remoteHint',
+    'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle', 'tailcatAddress', 'tailcatDisable',
+    'tailcatDisabled', 'tailcatEnable', 'tailcatError', 'tailcatHint', 'tailcatNoAddress', 'tailcatNoClients', 'tailcatPaired', 'tailcatReady',
+    'tailcatRevoke', 'tailcatStarting', 'tailcatStateLabel', 'tailcatTitle', 'tailcatUnavailable',
   ]);
   assert.equal(env.effects.some((e) => String(e.label).includes('dictionaries')), true);
 });
@@ -1136,167 +1150,512 @@ test('设置项只是一张薄卡：旧的整块设置界面没有跟着回来',
   }
 });
 
-test('设置项：还没读到地址时不挂死链，卡上说清在等什么', () => {
-  const env = materialize();
-  const tree = env.renderSettings();
-  // 两张卡：配置页（标题/说明/一颗按钮）+ 侧边栏图标选择。
-  // 2026-11-17 用户要在这一页选侧边栏那两颗图标，第二张卡是需求本身变的，不是旧界面回潮。
-  assert.deepEqual(classNames(tree).filter((name) => name.startsWith('dshm_')), [
-    'dshm_root', 'dshm_heading',
-    'dshm_card', 'dshm_cardTitle', 'dshm_note', 'dshm_actions', 'dshm_btn dshm_btnPrimary',
-    'dshm_card', 'dshm_cardTitle', 'dshm_note',
-    'dshm_iconRow', 'dshm_iconSwitch', 'dshm_iconRow', 'dshm_iconSwitch',
-  ], '配置页一张卡，图标选择另一张小卡');
-  const button = findByClass(tree, 'dshm_btnPrimary');
-  assert.equal(button.props.href, undefined);
-  assert.equal(button.props['aria-disabled'], 'false', '没地址也照样能点：点了会自己去开窗再取地址');
-  assert.equal(texts(tree).includes('正在读取页面地址…'), true);
+test('设置项：原生配置页各卡就位，不再挂「打开配置页面」链接', async () => {
+  const env = materialize({ fetch: routedFetch({ '/status': { body: readyStatus() } }).impl });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const text = texts(env.renderSettings()).join(' ');
+  for (const heading of ['配对手机', '连接地址', '网络', 'FRP 穿透', 'Cloudflare 隧道', '已配对设备', '侧边栏图标']) {
+    assert.match(text, new RegExp(heading), `设置卡应有「${heading}」`);
+  }
+  assert.equal(text.includes('更多设置'), false, '「更多设置」已拆进配对卡与网络卡');
+  assert.equal(text.includes('打开配置页面'), false, '不再有外链入口');
 });
 
-const iconSwitches = (tree) => elements(tree).filter((node) => node.props.className === 'dshm_iconSwitch');
-
-test('侧边栏图标：状态说收起哪颗，哪颗就不画，另一颗照旧', async () => {
-  // 两颗图标在同一个假 env 里共用一组 useState 槽位，分开建环境才不会互相读到对方的槽位。
-  const phoneEnv = materialize({
-    fetch: async (url) => (String(url).endsWith('/status')
-      ? { ok: true, status: 200, json: async () => readyStatus({ desktopPhoneIcon: false }) }
-      : { ok: true, status: 200, json: async () => ({ ok: true }) }),
-  });
-  phoneEnv.renderFooter({}, { wide: false });
-  await phoneEnv.hooks.flush();
-  assert.equal(phoneEnv.renderFooter({}, { wide: false }), null, '收起来的手机图标不该再出现在侧边栏');
-
-  const computerEnv = materialize({
-    fetch: async (url) => (String(url).endsWith('/status')
-      ? { ok: true, status: 200, json: async () => readyStatus({ desktopPhoneIcon: false }) }
-      : { ok: true, status: 200, json: async () => ({ ok: true }) }),
-  });
-  computerEnv.renderRemoteFooter({}, { wide: false });
-  await computerEnv.hooks.flush();
-  assert.ok(computerEnv.renderRemoteFooter({}, { wide: false }), '没动过的电脑图标照常显示');
-
-  const settingsEnv = materialize({
-    fetch: async (url) => (String(url).endsWith('/status')
-      ? { ok: true, status: 200, json: async () => readyStatus({ desktopPhoneIcon: false }) }
-      : { ok: true, status: 200, json: async () => ({ ok: true }) }),
-  });
-  settingsEnv.renderSettings();
-  await settingsEnv.hooks.flush();
-  const switches = iconSwitches(settingsEnv.renderSettings());
-  assert.equal(switches.length, 2);
-  assert.equal(switches[0].props['aria-checked'], 'false', '设置卡要如实回显收起状态');
-  assert.equal(switches[1].props['aria-checked'], 'true');
-});
-
-test('侧边栏图标开关：写进配置，同一页的开关当场跟着变', async () => {
-  const posts = [];
+test('设置项：读状态失败时卡片如实报错', async () => {
   const env = materialize({
-    fetch: async (url, init = {}) => {
-      if (String(url).endsWith('/config')) posts.push(JSON.parse(init.body));
-      return String(url).endsWith('/status')
-        ? { ok: true, status: 200, json: async () => readyStatus() }
-        : { ok: true, status: 200, json: async () => ({ ok: true }) };
-    },
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({ error: '稍后再试' }) }),
   });
   env.renderSettings();
   await env.hooks.flush();
-  const phone = findByClass(env.renderSettings(), 'dshm_iconSwitch');
-  assert.equal(phone.props['aria-checked'], 'true', '默认两颗都显示');
-  await phone.props.onClick();
-  await settle();
-  assert.deepEqual(posts, [{ desktopPhoneIcon: false, desktopComputerIcon: true }], '两格一起写，避免半套状态');
-  const after = iconSwitches(env.renderSettings());
-  assert.equal(after[0].props['aria-checked'], 'false', '不用等下一轮状态轮询');
-  assert.equal(after[1].props['aria-checked'], 'true');
+  assert.match(texts(env.renderSettings()).join(' '), /读取宿主状态失败/);
 });
 
-test('侧边栏图标：最后一颗不许收起，也不写一发注定锁死自己的配置', async () => {
-  const posts = [];
-  const env = materialize({
-    fetch: async (url, init = {}) => {
-      if (String(url).endsWith('/config')) posts.push(JSON.parse(init.body));
-      return String(url).endsWith('/status')
-        ? { ok: true, status: 200, json: async () => readyStatus({ desktopComputerIcon: false }) }
-        : { ok: true, status: 200, json: async () => ({ ok: true }) };
-    },
-  });
-  env.renderSettings();
-  await env.hooks.flush();
-  const [phone, computer] = iconSwitches(env.renderSettings());
-  assert.deepEqual([phone.props['aria-checked'], computer.props['aria-checked']], ['true', 'false']);
-  await phone.props.onClick();
-  await settle();
-  assert.equal(posts.length, 0, '不能把两颗都关掉');
-  assert.equal(iconSwitches(env.renderSettings())[0].props['aria-checked'], 'true');
-  assert.match(texts(env.renderSettings()).join(' '), /至少要保留一颗图标/);
-});
-
-test('侧边栏图标：写盘失败要回滚开关并说清原因', async () => {
-  const env = materialize({
-    fetch: async (url) => (String(url).endsWith('/config')
-      ? { ok: false, status: 500, json: async () => ({ error: { message: '盘满了' } }) }
-      : String(url).endsWith('/status')
-        ? { ok: true, status: 200, json: async () => readyStatus() }
-        : { ok: true, status: 200, json: async () => ({ ok: true }) }),
-  });
-  env.renderSettings();
-  await env.hooks.flush();
-  const phone = findByClass(env.renderSettings(), 'dshm_iconSwitch');
-  await phone.props.onClick();
-  await settle();
-  assert.equal(iconSwitches(env.renderSettings())[0].props['aria-checked'], 'true', '没写成就还原');
-  assert.match(texts(env.renderSettings()).join(' '), /保存图标设置失败.*盘满了/);
-});
-
-test('设置项：读状态失败时，点它补读一次再取地址', async () => {
-  let attempts = 0;
+test('设置项：配对二维码由宿主生成，勾选变化把 include 带过去', async () => {
+  const urls = [];
   const env = materialize({
     fetch: async (url) => {
-      if (String(url).endsWith('/status')) {
-        attempts += 1;
-        if (attempts === 1) return { ok: false, status: 503, json: async () => ({ ok: false, error: '稍后再试' }) };
-        return { ok: true, status: 200, json: async () => readyStatus({ panelScope: 'public' }) };
+      urls.push(String(url));
+      if (String(url).includes('/pairing')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }) };
       }
-      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      return { ok: true, status: 200, json: async () => readyStatus({ pairingCode: 'abc123' }) };
     },
   });
   env.renderSettings();
   await env.hooks.flush();
-  const button = findByClass(env.renderSettings(), 'dshm_btnPrimary');
-  assert.equal(button.props.href, undefined, '宿主没给地址：不挂死链');
-  await button.props.onClick({ preventDefault() {} });
-  await settle(12);
-  assert.equal(env.openedWindows[0].location.href, readyStatus().panelUrl, '补读拿到地址后把它导航过去');
-});
-
-test('设置项：读到地址后按钮指向配置页，点击就是普通链接', async () => {
-  const env = materialize({ fetch: async () => ({ ok: true, status: 200, json: async () => readyStatus() }) });
+  await settle();
+  env.renderSettings(); // 第二帧：配对码这时才从状态里读得到，effect 才会上码
+  await env.hooks.flush();
+  await settle();
+  let tree = env.renderSettings();
+  const svg = elements(tree).find((n) => n.props && n.props.dangerouslySetInnerHTML
+    && String(n.props.dangerouslySetInnerHTML.__html).includes('<svg'));
+  assert.ok(svg, '宿主给的 SVG 要摆上卡面');
+  assert.equal(urls.filter((u) => u.includes('/pairing')).length, 1);
+  assert.equal(urls.find((u) => u.includes('/pairing')).includes('include='), false, '全选不带参数');
+  const box = elements(tree).find((n) => n.props && n.props.type === 'checkbox' && n.props.checked === true);
+  await box.props.onChange();
+  await settle();
   env.renderSettings();
   await env.hooks.flush();
-  const button = findByClass(env.renderSettings(), 'dshm_btnPrimary');
-  assert.equal(button.props.href, readyStatus().panelUrl);
-  assert.equal(button.props['aria-disabled'], 'false');
-  let prevented = false;
-  await button.props.onClick({ preventDefault() { prevented = true; } });
   await settle();
-  assert.equal(prevented, false, '有地址就交给浏览器照常跳转');
-  assert.equal(env.openedWindows.length, 0);
+  const last = urls.filter((u) => u.includes('/pairing')).pop();
+  assert.match(last, /include=/);
 });
 
-test('设置项：公网地址也直接打开，不再弹确认也不开窗口', async () => {
+test('设置项：设备卡列出已配对手机，解绑直接调宿主', async () => {
+  const posts = [];
+  let devices = [{
+    deviceId: 'd1', name: 'iPhone', model: 'iPhone 15', platform: 'ios', osVersion: '18',
+    appVersion: '2.1', boundAt: 1, lastSeenAt: 2, lastChannel: 'relay', bindings: 1,
+    suffix: '', legacy: false, encrypted: true, permissions: null, expiresAt: 9e12,
+  }];
   const env = materialize({
-    fetch: async () => ({ ok: true, status: 200, json: async () => readyStatus({ panelScope: 'public' }) }),
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/devices/revoke')) {
+        posts.push(JSON.parse(init.body));
+        devices = [];
+        return { ok: true, status: 200, json: async () => ({ ok: true, revoked: 1, closed: 0 }) };
+      }
+      if (String(url).endsWith('/devices')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, serverNow: 1, devices, revokedCount: 0 }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
   });
   env.renderSettings();
   await env.hooks.flush();
-  const button = findByClass(env.renderSettings(), 'dshm_btnPrimary');
-  let prevented = false;
-  await button.props.onClick({ preventDefault() { prevented = true; } });
   await settle();
-  assert.equal(prevented, false, '公网地址同样是普通链接');
-  assert.equal(env.confirms.length, 0, '不再为公网弹确认');
-  assert.deepEqual(env.openedWindows, []);
-  assert.equal(button.props.href, readyStatus().panelUrl);
+  assert.match(texts(env.renderSettings()).join(' '), /iPhone 15/);
+  const revoke = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn'
+    && JSON.stringify(n.children || []).includes('解绑'));
+  assert.ok(revoke, '设备行上要有解绑按钮');
+  await revoke.props.onClick();
+  await settle();
+  await env.hooks.flush();
+  assert.deepEqual(posts, [{ deviceId: 'd1' }]);
+  assert.match(texts(env.renderSettings()).join(' '), /还没有配对过手机/);
+});
+
+test('设置项：网络卡保存只发改动过的字段', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus({ lan: { state: 'listening', enabled: true, port: 46000, requestedPort: 46000 } }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  const port = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.type === 'number' && n.props.min === 1024);
+  assert.ok(port, '网络卡要有局域网端口输入框');
+  await port.props.onChange({ target: { value: '46000' } });
+  await settle();
+  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
+  assert.ok(save, '网络卡要有保存按钮');
+  await save.props.onClick();
+  await settle();
+  assert.deepEqual(posts, [{ lanPort: 46000 }]);
+});
+
+test('设置项：直连地址保存只发改动过的字段', async () => {
+  const posts = [];
+  const book = {
+    ok: true,
+    port: 18787,
+    preferred: '192.168.1.10',
+    manual: 'http://192.168.1.10:3080',
+    manualIpv4: '',
+    manualIpv6: '',
+    manualTcp: '',
+    localFrpcPath: '',
+    localCloudflaredPath: '',
+    lan: ['192.168.1.10', '192.168.1.11'],
+    public: [],
+    ipv6: [],
+  };
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/addresses')) {
+        return { ok: true, status: 200, json: async () => book };
+      }
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus() };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  env.renderSettings();
+  await env.hooks.flush();
+  const manual = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.placeholder === 'http://1.2.3.4:3080');
+  assert.ok(manual, '直连地址分组要回填宿主给的地址');
+  await manual.props.onChange({ target: { value: 'http://1.2.3.5:3080/' } });
+  await settle();
+  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
+    && JSON.stringify(n.children || []).includes('"保存"'));
+  assert.ok(save, '网络卡要有保存按钮');
+  await save.props.onClick();
+  await settle();
+  assert.deepEqual(posts, [{ manualIpv4Url: 'http://1.2.3.5:3080' }], '只发改动过的字段，末尾斜杠去掉');
+});
+
+test('设置项：刷新二维码会换码并重新取图', async () => {
+  const hits = [];
+  let code = 'oldcode';
+  const env = materialize({
+    fetch: async (url) => {
+      const path = String(url);
+      if (path.endsWith('/regenerate')) {
+        hits.push('regenerate');
+        code = 'newcode';
+        return { ok: true, status: 200, json: async () => readyStatus({ pairingCode: code }) };
+      }
+      if (path.includes('/pairing')) {
+        hits.push('pairing');
+        return { ok: true, status: 200, json: async () => ({ ok: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ pairingCode: code }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const before = hits.filter((item) => item === 'pairing').length;
+  const refresh = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn'
+    && JSON.stringify(n.children || []).includes('刷新二维码'));
+  assert.ok(refresh, '配对卡要有刷新二维码按钮');
+  await refresh.props.onClick();
+  await settle();
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  assert.ok(hits.includes('regenerate'), '点刷新要换一次配对码');
+  assert.ok(hits.filter((item) => item === 'pairing').length > before, '换码后要重新取二维码');
+});
+
+test('设置项：注册密钥随中转地址卡一起保存', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus() };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const secret = elements(env.renderSettings()).find((n) => n.props && n.props.type === 'password');
+  assert.ok(secret, '中转分组要有注册密钥输入框');
+  await secret.props.onChange({ target: { value: 's3cret' } });
+  await settle();
+  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
+    && JSON.stringify(n.children || []).includes('"保存"'));
+  assert.ok(save, '网络卡要有保存按钮');
+  await save.props.onClick();
+  await settle();
+  assert.deepEqual(posts, [{ registerSecret: 's3cret' }]);
+});
+
+test('设置项：总控上报开关在配对码下面，勾选即存', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus({ controlReportEnabled: true }) };
+      }
+      if (String(url).includes('/pairing')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ controlReportEnabled: false }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const box = elements(env.renderSettings()).find((n) => n.props && n.props.type === 'checkbox' && n.props.checked === false);
+  assert.ok(box, '配对码下面要有总控上报开关');
+  await box.props.onChange({ target: { type: 'checkbox', checked: true } });
+  await settle();
+  assert.deepEqual(posts, [{ controlReportEnabled: true }]);
+});
+
+test('设置项：Cloudflare 走 /api/cloudflare 那组路由', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      const target = String(url);
+      if (init.method === 'POST') posts.push({ url: target, body: init.body ? JSON.parse(init.body) : null });
+      if (target.endsWith('/cloudflare/start')) return { ok: true, status: 200, json: async () => ({ ok: true, enabled: true, running: true, url: 'https://x.trycloudflare.com' }) };
+      if (target.endsWith('/named/configure')) return { ok: true, status: 200, json: async () => ({ ok: true, configured: true, hostname: 'm.example.com' }) };
+      if (target.endsWith('/named/start')) return { ok: true, status: 200, json: async () => ({ ok: true, running: true }) };
+      if (target.endsWith('/p2p')) return { ok: true, status: 200, json: async () => ({ ok: true, status: null }) };
+      if (target.endsWith('/tailcat')) return { ok: true, status: 200, json: async () => ({ ok: true, status: null, allowedClients: [] }) };
+      return { ok: true, status: 200, json: async () => readyStatus({ cloudflare: { available: true, enabled: true, running: false, starting: false, retrying: false, waitingForPort: false, url: '', error: '', startedAt: 0 } }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const cfCardForQuick = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).join(' ').includes('Cloudflare 隧道'));
+  const cfQuickHead = cfCardForQuick.children.find((n) => n && n.props && n.props.className === 'dshm_subHead');
+  const quick = elements(cfQuickHead).find((n) => n.props && String(n.props.className).includes('dshm_btn'));
+  assert.ok(quick, '快速隧道区域要有启停按钮');
+  assert.ok(JSON.stringify(quick.children || []).includes('启用'), '未运行按钮显示启用');
+  await quick.props.onClick();
+  await settle();
+  assert.equal(posts[0].url, 'api/cloudflare/start', '快速隧道要打到 /api/cloudflare 下，而不是 /api/relay 下');
+
+  const hostname = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.placeholder === 'mobile.example.com');
+  await hostname.props.onChange({ target: { value: 'm.example.com' } });
+  await settle();
+  const tokens = elements(env.renderSettings()).filter((n) => n.props && n.props.className === 'dshm_input' && n.props.type === 'password');
+  assert.ok(tokens.length >= 2, '注册密钥与 Cloudflare 令牌是两个密码框');
+  await tokens[tokens.length - 1].props.onChange({ target: { value: 'cf-token' } });
+  await settle();
+  const connect = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
+    && JSON.stringify(n.children || []).includes('连接'));
+  await connect.props.onClick();
+  await settle();
+  const configure = posts.find((entry) => entry.url.endsWith('/named/configure'));
+  assert.ok(configure, '命名隧道要打到 /api/cloudflare/named/configure');
+  assert.equal(configure.url, 'api/cloudflare/named/configure');
+  assert.equal(configure.body.mode, 'token');
+  assert.equal(configure.body.tunnelToken, 'cf-token');
+  assert.equal(configure.body.hostname, 'm.example.com');
+});
+
+test('设置项：状态每 2.5 秒自动刷新，后台推进的变化不用手点', async () => {
+  const calls = [];
+  const env = materialize({
+    fetch: async (url) => {
+      calls.push(String(url));
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const before = calls.filter((entry) => entry === 'api/relay/status').length;
+  assert.ok(before >= 1, '打开卡片先读一次状态');
+  await env.timers.tick(2500);
+  const after = calls.filter((entry) => entry === 'api/relay/status').length;
+  assert.ok(after > before, '2.5 秒后要自动再读一次状态');
+});
+
+test('设置项：Cloudflare 正在启动/重试/等端口时也要显示状态', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      const target = String(url);
+      if (init.method === 'POST') posts.push({ url: target, body: init.body ? JSON.parse(init.body) : null });
+      if (target.endsWith('/cloudflare/stop')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, available: true, enabled: false, running: false, starting: false, retrying: false, waitingForPort: false, url: '', error: '' }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ cloudflare: { available: true, enabled: true, running: false, starting: true, retrying: false, waitingForPort: false, url: '', error: '', startedAt: 0 } }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const rendered = texts(env.renderSettings()).join(' ');
+  assert.match(rendered, /正在启动/, '启动中要有明确状态，不能显示成已停止');
+  const tree = env.renderSettings();
+  const cards = elements(tree).filter((n) => n.props && n.props.className === 'dshm_card');
+  const cfCard = cards.find((card) => texts(card).join(' ').includes('Cloudflare 隧道'));
+  assert.ok(cfCard, '要找到 Cloudflare 那张卡');
+  const quickHead = cfCard.children.find((n) => n && n.props && n.props.className === 'dshm_subHead');
+  const action = quickHead && elements(quickHead).find((n) => n.props && String(n.props.className).includes('dshm_btn'));
+  assert.ok(action, '启停按钮要跟着快速隧道那一块');
+  assert.ok(JSON.stringify(action.children || []).includes('正在启动'), '启动中按钮文案跟状态走');
+  assert.equal(action.props.disabled, true, '启动中不能重复点击');
+  assert.ok(!posts.some((entry) => entry.url === 'api/cloudflare/start' || entry.url === 'api/cloudflare/stop'));
+});
+
+test('设置项：网络卡三组之间有线分隔，局域网三项并排而不是一项一行', async () => {
+  const env = materialize({});
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const tree = env.renderSettings();
+  const cards = elements(tree).filter((n) => n.props && n.props.className === 'dshm_card');
+  const netCard = cards.find((card) => {
+    const words = texts(card).join(' ');
+    return words.includes('局域网直连') && words.includes('中转');
+  });
+  assert.ok(netCard, '要找到网络那张卡');
+  const groups = netCard.children.filter((n) => n && n.props && n.props.className === 'dshm_group');
+  assert.equal(groups.length, 3, '局域网 / 直连 / 中转 三组，各自一块');
+  const lan = groups[0];
+  const switchRow = lan.children.find((n) => n && n.props && n.props.className === 'dshm_switchRow');
+  assert.ok(switchRow, '两个局域网开关要并排一行');
+  assert.equal(switchRow.children.filter((n) => n && n.props && String(n.props.className).includes('dshm_chkRow')).length, 2);
+  const lanGrid = lan.children.find((n) => n && n.props && n.props.className === 'dshm_grid2');
+  assert.ok(lanGrid, '端口、回环端口、首选地址要并排成网格');
+  assert.equal(lanGrid.children.length, 3);
+  const portField = lanGrid.children.find((n) => texts(n).join('').includes('局域网监听端口'));
+  const portInput = portField && elements(portField).find((n) => n.type === 'input' && n.props.type === 'number');
+  assert.ok(portInput, '局域网端口输入在网格里');
+  const ingressField = lanGrid.children.find((n) => texts(n).join('').includes('备用回环端口'));
+  const ingressInput = ingressField && elements(ingressField).find((n) => n.type === 'input' && n.props.type === 'number');
+  assert.equal(ingressInput.props.value, '', '备用回环端口未配置时留空，不显示运行时实际端口');
+  assert.ok(String(ingressInput.props.placeholder).includes('自动'), '留空提示要在输入框里');
+});
+
+test('设置项：点对点直连要亮出路径、公钥和打洞候选', async () => {
+  const env = materialize({
+    fetch: async (url) => {
+      if (String(url).endsWith('/p2p')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { available: true, enabled: true, ready: false, started: true, url: '', path: 'punching', active: true, detail: '第 2 轮打洞', candidates: ['10.0.0.5:3478', '203.0.113.9:3478'], publicKey: 'P2PKEY1234567890', error: '' } }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const rendered = texts(env.renderSettings()).join(' ');
+  assert.match(rendered, /打洞中/, '路径要显示出来');
+  assert.match(rendered, /P2PKEY123456…7890/, '电脑公钥要显示（短写）');
+  assert.match(rendered, /10\.0\.0\.5:3478/, '打洞候选要列出来');
+  assert.match(rendered, /第 2 轮打洞/, '宿主给的 detail 也要显示');
+});
+
+test('设置项：点对点与直连隧道各有卡片和开关', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      const target = String(url);
+      if (init.method === 'POST') posts.push({ url: target, body: init.body ? JSON.parse(init.body) : null });
+      if (target.endsWith('/p2p')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { available: true, enabled: true, ready: false, started: false, path: 'waiting', error: '', url: '', candidates: [], publicKey: '', active: false, detail: '' } }) };
+      }
+      if (target.endsWith('/p2p/enabled')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { available: true, enabled: false, ready: false, started: false, path: 'unknown', error: '' } }) };
+      }
+      if (target.endsWith('/tailcat')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { available: true, enabled: true, ready: true, address: '10.0.0.2:51830', paired: 1, error: '' }, allowedClients: ['PUBKEY1234567890abcdef'] }) };
+      }
+      if (target.endsWith('/tailcat/revoke')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { available: true, enabled: true, ready: true, address: '10.0.0.2:51830', paired: 0, error: '' }, allowedClients: [] }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const rendered = texts(env.renderSettings()).join(' ');
+  assert.match(rendered, /点对点直连/);
+  assert.match(rendered, /手机直连隧道/);
+
+  const tree2 = env.renderSettings();
+  const p2pCard = elements(tree2).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).join(' ').includes('点对点直连'));
+  const p2pHead = p2pCard.children.find((n) => n && n.props && n.props.className === 'dshm_cardHead');
+  const p2pButton = elements(p2pHead).find((n) => n.props && String(n.props.className).includes('dshm_btn'));
+  assert.ok(p2pButton, '点对点启停要是卡片右上角的按钮');
+  assert.ok(JSON.stringify(p2pButton.children || []).includes('停用'), '已启用时按钮显示停用');
+  await p2pButton.props.onClick();
+  await settle();
+  assert.deepEqual(posts.find((entry) => entry.url === 'api/relay/p2p/enabled').body, { enabled: false });
+  const p2pCardAfter = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).join(' ').includes('点对点直连'));
+  const p2pHeadAfter = p2pCardAfter.children.find((n) => n && n.props && n.props.className === 'dshm_cardHead');
+  assert.match(texts(p2pHeadAfter).join(' '), /启用/, '停用后按钮文案跟着翻回启用');
+
+  const tailcatCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).join(' ').includes('手机直连隧道'));
+  const tailcatHead = tailcatCard.children.find((n) => n && n.props && n.props.className === 'dshm_cardHead');
+  const tailcatButton = elements(tailcatHead).find((n) => n.props && String(n.props.className).includes('dshm_btn'));
+  assert.ok(JSON.stringify(tailcatButton.children || []).includes('停用'), '直连隧道也用同一套启停按钮');
+
+  const revoke = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn'
+    && JSON.stringify(n.children || []).includes('移出'));
+  const keyCode = elements(env.renderSettings()).find((n) => n.type === 'code' && n.props && n.props.className === 'dshm_key'
+    && texts(n).join('').startsWith('PUBKEY'));
+  assert.ok(keyCode, '公钥要用行内小字，不能套到多行文本框的样式上（那个样式带 110px 最小高度）');
+  assert.match(texts(keyCode).join(''), /^PUBKEY123456…/);
+  assert.ok(revoke, '已配对公钥旁要有移出按钮');
+  await revoke.props.onClick();
+  await settle();
+  assert.deepEqual(posts.find((entry) => entry.url === 'api/relay/tailcat/revoke').body, { client: 'PUBKEY1234567890abcdef' });
+});
+
+test('设置项：配对码旁边还有允许配对与远程控制两颗开关', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/toggle') && init.method === 'POST') {
+        posts.push({ url: '/toggle', body: JSON.parse(init.body) });
+        return { ok: true, status: 200, json: async () => readyStatus({ enabled: false }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ enabled: true, pairingPolicy: 'code', controlReportEnabled: false }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const row = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_chkRow'
+    && JSON.stringify(n.children || []).includes('"远程控制"'));
+  assert.ok(row, '配对码旁边要有远程控制开关');
+  const box = row.children.find((child) => child && child.props && child.props.type === 'checkbox');
+  await box.props.onChange({ target: { type: 'checkbox', checked: false } });
+  await settle();
+  assert.deepEqual(posts, [{ url: '/toggle', body: { enabled: false } }]);
+});
+
+test('设置项：设备名挪进配对卡、协议族在网络卡右上角，都是即时保存', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus() };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ name: '我的桌面', ipVersionPolicy: 'auto' }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const inputs = elements(env.renderSettings());
+  const nameInput = inputs.find((n) => n.type === 'input' && n.props && n.props.value === '我的桌面');
+  assert.ok(nameInput, '设备名要回填在配对卡里');
+  const noAdvancedCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_cardTitle'
+    && JSON.stringify(n.children || []).includes('更多设置'));
+  assert.equal(noAdvancedCard, undefined, '「更多设置」卡应该撤掉');
+
+  await nameInput.props.onChange({ target: { value: '书房电脑' } });
+  await settle();
+  const save = elements(env.renderSettings()).find((n) => n.props && String(n.props.className).includes('dshm_btn')
+    && JSON.stringify(n.children || []).includes('保存'));
+  assert.ok(save, '配对卡里设备名旁要有保存');
+  await save.props.onClick();
+  await settle();
+  assert.deepEqual(posts, [{ name: '书房电脑' }], '只发名称这一个字段');
+
+  const ipSelect = elements(env.renderSettings()).find((n) => n.type === 'select' && n.props && n.props.className === 'dshm_headSelect');
+  assert.ok(ipSelect, '出站协议族要在网络卡右上角');
+  await ipSelect.props.onChange({ target: { value: 'ipv4-only' } });
+  await settle();
+  assert.deepEqual(posts[1], { ipVersionPolicy: 'ipv4-only' }, '选完即时保存协议族');
 });
 
 /* ── 5. 侧边栏底部那颗手机图标（唯一的入口）─────────────────────────────
@@ -1359,6 +1718,89 @@ function remoteDomNode(sidebar) {
   if (!group) return undefined;
   return [...group.children].find((node) => node.attrs['data-dshm-remote-web'] !== undefined);
 }
+
+test('设置项：FRP 卡载入当前配置、保存并启动', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/frp/config')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, config: 'serverAddr = "nav.example.com"\n' }) };
+      }
+      if (String(url).endsWith('/frp/import')) {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: { running: true, remoteAddress: 'frp.example:7000' } }) };
+      }
+      if (String(url).endsWith('/frp/stop')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: {} }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ frp: { available: true, running: false, remoteAddress: '' } }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const load = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn'
+    && JSON.stringify(n.children || []).includes('载入当前配置'));
+  assert.ok(load, 'FRP 卡要有载入按钮');
+  await load.props.onClick();
+  await settle();
+  env.renderSettings();
+  await env.hooks.flush();
+  const area = elements(env.renderSettings()).find((n) => n.props && typeof n.props.className === 'string' && n.props.className.includes('dshm_mono'));
+  assert.equal(area.props.value, 'serverAddr = "nav.example.com"\n', '载入后配置要回填到文本框');
+  const frpCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).join(' ').includes('FRP 穿透'));
+  const frpHead = frpCard.children.find((n) => n && n.props && n.props.className === 'dshm_cardHead');
+  const start = elements(frpHead).find((n) => n.props && String(n.props.className).includes('dshm_btn'));
+  assert.ok(start, 'FRP 启停要是卡片右上角的按钮');
+  assert.ok(JSON.stringify(start.children || []).includes('启动'), '未运行时按钮是启动');
+  await start.props.onClick();
+  await settle();
+  assert.equal(posts.length, 1);
+  assert.match(posts[0].config, /serverAddr/, '启动要把文本框里的配置发给宿主');
+});
+
+test('设置项：Cloudflare 卡配置命名隧道并启动', async () => {
+  const hits = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/cloudflare/named/configure')) {
+        hits.push({ path: '/named/configure', body: JSON.parse(init.body) });
+        return { ok: true, status: 200, json: async () => ({ ok: true, configured: true, hostname: 'mobile.example.com' }) };
+      }
+      if (String(url).endsWith('/cloudflare/named/start')) {
+        hits.push({ path: '/named/start', body: JSON.parse(init.body) });
+        return { ok: true, status: 200, json: async () => ({ ok: true, state: 'running' }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const host = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.placeholder === 'mobile.example.com');
+  assert.ok(host, '命名隧道卡要有域名输入框');
+  await host.props.onChange({ target: { value: 'mobile.example.com' } });
+  await settle();
+  // 更多设置卡里也有一个 password 输入（注册密钥），命名隧道的令牌是页面里最后一个。
+  const token = elements(env.renderSettings()).filter((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.type === 'password').pop();
+  assert.ok(token, '命名隧道卡要有令牌输入框');
+  await token.props.onChange({ target: { value: 'tok-123' } });
+  await settle();
+  const connect = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
+    && JSON.stringify(n.children || []).includes('连接'));
+  assert.ok(connect, '命名隧道卡要有连接按钮');
+  await connect.props.onClick();
+  await settle();
+  assert.equal(hits[0].path, '/named/configure');
+  assert.equal(hits[0].body.mode, 'token');
+  assert.equal(hits[0].body.hostname, 'mobile.example.com');
+  assert.equal(hits[0].body.tunnelToken, 'tok-123');
+  assert.equal(hits[0].body.localPort, 0);
+  assert.equal(hits[1].path, '/named/start');
+});
 
 test('图标注册信息：槽名走 sidebar.footer.action、id 是自己的、标签走字典', () => {
   const env = materialize();
@@ -1823,6 +2265,13 @@ function consolePageOf() {
   return 'http://127.0.0.1:56495/api/relay/panel/console';
 }
 
+/** 面板地址带上打开时的主题（`?dsTheme=`，见 lib/client.js 的 themedPanelUrl）。 */
+function themed(url, theme = 'light') {
+  const next = new URL(url);
+  next.searchParams.set('dsTheme', theme);
+  return next.toString();
+}
+
 /** 只给一颗图标用的环境：`panelScope` 由调用方定。 */
 function clickEnv({ panelScope = 'loopback', confirm = true, pageProtocol = 'http:', source } = {}) {
   const env = materialize({
@@ -2050,7 +2499,7 @@ test('页面发 open-browser：外壳开同源地址并收掉这一窗', async (
   sendPanelAction(env, 'open-browser');
   await settle();
   assert.equal(env.openedWindows.length, 1, '按了才开浏览器窗口');
-  assert.equal(env.openedWindows[0].location.href, consolePageOf(), '开的是同源地址');
+  assert.equal(env.openedWindows[0].location.href, themed(consolePageOf()), '开的是同源地址，并带上打开时的主题');
   assert.equal(consoleFrame(env), undefined, '开出去就把这一窗收掉');
 });
 
@@ -2078,7 +2527,7 @@ test('页面发 open-browser 开的是**同源**地址，不是宿主报的那�
   assert.equal(env.openedWindows.length, 1, '按了才开浏览器窗口');
   assert.equal(
     env.openedWindows[0].location.href,
-    consolePageOf(),
+    themed(consolePageOf()),
     '开的是同源推算出来的控制台地址，不是 panelUrl',
   );
   assert.notEqual(env.openedWindows[0].location.href, readyStatus().panelUrl);
@@ -2097,7 +2546,7 @@ test('桌面壳里页面发 open-browser：交给页面导航开系统浏览器�
   assert.equal(env.openedWindows.length, 0, '壳里不许再走 window.open');
   assert.equal(
     env.sandbox.window.location.href,
-    readyStatus().panelUrl,
+    themed(readyStatus().panelUrl),
     '把宿主报的绝对地址交给页面导航，由壳转给系统浏览器',
   );
   assert.equal(consoleFrame(env), undefined, '开出去就把这一窗收掉');

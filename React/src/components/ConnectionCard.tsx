@@ -21,7 +21,7 @@ import type { AddressBook, CloudflareStatus, P2PStatus, StatusView, TailcatStatu
 import { apiMessageText } from '../lib/api.ts'
 import { sidecarText, timeText, tunnelText, tunnelTone, type Tone } from '../lib/format.ts'
 import { InfoList, InfoRow, ToneValue } from './InfoRow.tsx'
-import { IssueMark, type Issue } from './IssueMark.tsx'
+import { IssueMark } from './IssueMark.tsx'
 import { connectionFeedbackFacts } from '../lib/feedback-diagnostics.ts'
 
 type Props = {
@@ -34,7 +34,6 @@ type Props = {
   /** 端口那行的小图标按钮：打开端口设置弹窗。 */
   onOpenPortSettings: () => void
   version: string
-  versionIssues: Issue[]
   busy: string
   onStopFrp: () => void
   /** 「管理」那颗：打开 Tailcat 隧道的弹窗（查看 / 开关 / 移除手机）。 */
@@ -146,7 +145,7 @@ function cloudflareTone(cf: CloudflareStatus | null): Tone {
  * 按钮顶下去，而左边的「配对与二维码」里本来就有同一个值 —— 两处摆同一个东西只是多一处
  * 会看错的地方。
  */
-export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, onOpenPortSettings, version, versionIssues, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError }: Props) {
+export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, onOpenPortSettings, version, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError }: Props) {
   const tunnel = status.tunnel
   const tailcat = status.tailcat ?? null
   const p2p = status.p2p ?? null
@@ -213,7 +212,6 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
         <InfoRow
           label={t('panel.update.runningVersion')}
           mono
-          labelExtra={versionIssues.length > 0 ? <IssueMark issue={versionIssues[0]} /> : undefined}
         >
           {version || t('panel.update.unknownVersion')}
         </InfoRow>

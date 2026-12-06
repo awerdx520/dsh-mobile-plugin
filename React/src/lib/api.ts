@@ -1107,7 +1107,7 @@ export function cloudflareNamedRemove(): Promise<CloudflareNamedReply> {
  */
 const ERROR_MESSAGES: Record<string, string> = {
   // 中文原文用码点写：这张表本身不是界面文案，但守卫按「已接字典的文件不许写中文」统一拦，
-  // 照 ProviderRegionPanel 里认套餐名的写法来，既不放松守卫也不让界面冒中文。
+  // 照服务商页里认套餐名的写法来，既不放松守卫也不让界面冒中文。
   '\u8fd9\u53f0\u5bbf\u4e3b\u6ca1\u6709\u63a5\u5165 frpc \u8fd0\u884c\u80fd\u529b': 'panel.error.frpUnavailable',
   '\u7f3a\u5c11 frpc \u914d\u7f6e': 'panel.error.frpConfigMissing',
   '\u65e7 INI \u683c\u5f0f\u4e0d\u80fd\u8fd0\u884c\uff0c\u8bf7\u8ba9\u670d\u52a1\u5546\u63d0\u4f9b TOML \u6216 JSON \u914d\u7f6e': 'panel.error.frpIniUnsupported',

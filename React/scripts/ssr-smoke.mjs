@@ -60,15 +60,13 @@ const pairing = {
   svg: '<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280"><rect width="280" height="280" fill="#fff"/></svg>',
 }
 
-const [Conn, Pair, Upd, Dialog, Lan, Con, Onb, Spn, Star, Toggle, Picker, Inbox, Dl, Lang, Notice] = await Promise.all([
+const [Conn, Pair, Dialog, Lan, Con, Onb, Star, Toggle, Picker, Inbox, Dl, Lang] = await Promise.all([
   server.ssrLoadModule('/src/components/ConnectionCard.tsx'),
   server.ssrLoadModule('/src/components/PairingCard.tsx'),
-  server.ssrLoadModule('/src/components/UpdateCard.tsx'),
   server.ssrLoadModule('/src/components/RelayConfigDialog.tsx'),
   server.ssrLoadModule('/src/components/PortDialog.tsx'),
   server.ssrLoadModule('/src/Console.tsx'),
   server.ssrLoadModule('/src/Onboarding.tsx'),
-  server.ssrLoadModule('/src/components/SponsorButton.tsx'),
   server.ssrLoadModule('/src/components/StarButton.tsx'),
   server.ssrLoadModule('/src/components/ThemeToggle.tsx'),
   server.ssrLoadModule('/src/components/AddressPicker.tsx'),
@@ -174,12 +172,7 @@ const cases = [
   // 左列只读展示（含运行中版本），控件都在右列的 PairingPolicyRows。
   ['PairingCard（运行中版本在左列）', h(Pair.PairingCard, pairingProps), '运行中版本'],
   ['PairingPolicyRows（权限档位在右列）', h(Pair.PairingPolicyRows, { status, busy: '', onChangePolicy: noop, onChangeTier: noop, onChangeAutoReview: noop, onChangeControlReport: noop }), '权限档位'],
-  // 更新卡片先问宿主那四条 `/api/relay/update/*`，拿不到才退化成市场老路。
-  // SSR 里 effect 不跑，两条分支都不进：这一遍只冒烟「标题 + 正在读状态」那一屏。
-  // 完整分支要用真浏览器看 —— 这里没有全局 fetch 打桩。
-  ['UpdateCard', h(Upd.UpdateCard, { version: '0.1.47', busy: '', onRestartSidecar: noop }), '插件更新'],
-  ['UpdateCard（正在重启 sidecar）', h(Upd.UpdateCard, { version: '0.1.47', busy: 'restart', onRestartSidecar: noop })],
-  // 收件文件卡：与 UpdateCard 同一个处境 —— 它先问 `/api/relay/inbox/status`，SSR 里
+  // 收件文件卡：SSR 里 effect 不跑，这一遍只冒烟「标题 + 正在读收件目录」那一屏。
   // effect 不跑，所以这一遍只冒烟「标题 + 正在读收件目录」那一屏。
   ['InboxCard', h(Inbox.InboxCard), '收件文件'],
   ['NetworkConfigDialog', h(Dialog.RelayConfigDialog, { open: true, onOpenChange: noop, status, addressBook, lanUrls: pairing.lanUrls, busy: '', onSave: noop, onSavePreferred: noop })],
@@ -196,9 +189,6 @@ const cases = [
   // 四页的完整流程要用浏览器点（见 .../api/relay/panel/setup）。
   ['Onboarding（欢迎页）', h(Onb.Onboarding, {})],
   ['Onboarding（强制引导 setup）', h(Onb.Onboarding, { replay: true })],
-  // 赞助那颗悬浮按钮：按钮文字与网络说明都得在；弹窗同样走 portal，SSR 是空串，
-  // 收款地址 / 二维码要真浏览器点开看。
-  ['SponsorButton', h(Spn.SponsorButton, {}), '赞助'],
   // 「给个 Star」：一颗直跳 GitHub 的链接（不是弹窗），所以 href 本身就值得钉 ——
   // 相对地址在桌面壳里会变成 `dsh-app://`，壳只把 http(s) 交给系统浏览器，点了没反应。
   ['StarButton', h(Star.StarButton, {}), '给个 Star'],

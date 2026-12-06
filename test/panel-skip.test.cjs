@@ -1,16 +1,15 @@
 'use strict';
 
 // 2026-11-25：引导页「跳过」出口的守卫——不配服务商也能进控制台，且点了就落 onboarded。
-// 2026-11-26：引导页拆成三页（下载 App / 配网络 / 扫码）。
-// 2026-11-27：按用户要求插入「选个方式」页，变四页；配网络顺延到第三页、扫码到第四页，跳过常驻第三页。
-// 2026-11-27：页码整体顺延后，这组断言跟着搬新页码（不是放宽规格）；另补一条钉住第三页能走到第四页。
+// 2026-12-06：用户要求撤掉服务商入口后，引导页回到三步：下载 App / 选个方式 / 扫码；
+//             原来第三页（配网络）整页删除，跳过按钮跟着落到第二页。
 /**
  * 引导页是小白必经之路，但不能把「不想接服务商、自己有线路」的人也锁在外面。
  * 这里钉几件事：
- *   1. 引导页是四页，第二页选方式、第三页配网络、第四页扫码，同一时刻只画一页；
- *   2. 第三页那颗「跳过」常驻，且它不被 anyReady 挡着；点它先落 onboarded 再进门；
- *   3. 第三页「下一步」真进第四页，小白顺着引导能走到扫码；
- *   4. 第四页自检通过才出码，检查中、一条都不通时都不摆二维码；
+ *   1. 引导页是三页，第二页选方式、第三页扫码，同一时刻只画一页；
+ *   2. 第二页那颗「跳过」常驻，且它不被 anyReady 挡着；点它先落 onboarded 再进门；
+ *   3. 第二页「下一步」真进扫码页，小白顺着引导能走到扫码；
+ *   4. 服务商页（原第三页）整体撤掉，不再摆列表与「去配置」；
  *   5. 十一门语言的文案键都在，别让海外用户看到漏字。
  */
 
@@ -25,63 +24,48 @@ const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
 const page = read('React', 'src', 'Onboarding.tsx');
 const messages = read('React', 'src', 'lib', 'i18n', 'messages', 'onboarding.ts');
 
-test('引导页是四页：下载 App → 选个方式 → 配网络 → 扫码，同一时刻只画一页', () => {
-  assert.match(page, /const \[step, setStep\] = useState<1 \| 2 \| 3 \| 4>\(1\)/, '从第一页开始');
+test('引导页是三页：下载 App → 选个方式 → 扫码，同一时刻只画一页', () => {
+  assert.match(page, /const \[step, setStep\] = useState<1 \| 2 \| 4>\(1\)/, '从第一页开始');
 
   const step1 = page.slice(page.indexOf('{step === 1 ? ('), page.indexOf('{step === 2 ? ('));
   assert.match(step1, /<DownloadChannelsGrid \/>/, '第一页只摆下载渠道');
   assert.match(step1, /onClick=\{\(\) => setStep\(2\)\}/, '第一页的「下一步」去选个方式');
 
-  const step2 = page.slice(page.indexOf('{step === 2 ? ('), page.indexOf('{step === 3 ? ('));
+  const step2 = page.slice(page.indexOf('{step === 2 ? ('), page.indexOf('{step === 4 ? ('));
   assert.match(step2, /t\('panel\.onboarding\.modeTitle'\)/, '第二页问网络基础：选个方式');
-  assert.match(step2, /onClick=\{\(\) => setStep\(3\)\}/, '小白按钮去配网络');
+  assert.match(step2, /onClick=\{\(\) => setStep\(4\)\}/, '小白按钮直接去扫码页（服务商页已撤）');
   assert.match(step2, /void skipSetup\(\)/, '高手按钮直接跳过进控制台');
 
-  const step3 = page.slice(page.indexOf('{step === 3 ? ('), page.indexOf('{step === 4 ? ('));
-  assert.match(step3, /\{providers\.map\(/, '第三页配网络');
-  assert.match(step3, /onClick=\{\(\) => setStep\(4\)\}/, '接好之后去扫码页');
+  const step4 = page.slice(page.indexOf('{step === 4 ? ('));
+  assert.match(step4, /dangerouslySetInnerHTML=\{\{ __html: qrSvg \}\}/, '扫码页摆二维码');
 
-  const step4 = page.slice(page.indexOf('{step === 4 ? ('), page.indexOf('{/* 服务商面板'));
-  assert.match(step4, /dangerouslySetInnerHTML=\{\{ __html: qrSvg \}\}/, '第四页摆二维码');
-  assert.match(step4, /onClick=\{enterNow\}/, '第四页扫完直接进控制台');
-
-  assert.equal((page.match(/\{step === [1234] \? \(/g) || []).length, 4, '四页各一段，别多出一页');
+  assert.equal((page.match(/\{step === [124] \? \(/g) || []).length, 3, '三页各一段，别多出一页');
 });
 
-test('第三页「下一步」真进第四页，小白顺着引导走得到扫码页', () => {
-  // 2026-11-27：插入选路页那次把页码整体顺延，这一颗却留在 setStep(3)，小白卡在配网络到不了扫码。
-  const step3 = page.slice(page.indexOf('{step === 3 ? ('), page.indexOf('{step === 4 ? ('));
-  const footer = step3.slice(step3.indexOf('justify-end gap-2 px-4 pb-4'));
-  assert.match(footer, /disabled=\{!anyReady\} onClick=\{\(\) => setStep\(4\)\}/, '接好后下一步必须去第四页，不能停在第三页');
-  assert.ok(!/onClick=\{\(\) => setStep\(3\)\}/.test(footer), '第三页里不许有停在第三页的下一步');
+test('第二页「下一步」真进扫码页，小白顺着引导走得到扫码', () => {
+  const step2 = page.slice(page.indexOf('{step === 2 ? ('), page.indexOf('{step === 4 ? ('));
+  assert.match(step2, /onClick=\{\(\) => setStep\(4\)\}/, '选完方式必须去扫码页');
+  assert.ok(!/onClick=\{\(\) => setStep\(3\)\}/.test(step2), '第二页里不许有停在第三页的下一步');
 });
 
-test('第三页常驻「跳过」按钮，且它不受 anyReady 门禁', () => {
-  const step3 = page.slice(page.indexOf('{step === 3 ? ('), page.indexOf('{step === 4 ? ('));
-  const skipAt = step3.indexOf('void skipSetup()');
-  assert.notEqual(skipAt, -1, '第三页要有跳过按钮');
-  const skip = step3.slice(skipAt - 120, skipAt + 120);
-  assert.match(skip, /t\('panel\.onboarding\.skipSetup'\)/, '跳过按钮要有文案键');
+test('第二页常驻「跳过」按钮，且它不受 anyReady 门禁', () => {
+  const step2 = page.slice(page.indexOf('{step === 2 ? ('), page.indexOf('{step === 4 ? ('));
+  const skipAt = step2.indexOf('void skipSetup()');
+  assert.notEqual(skipAt, -1, '第二页要有跳过按钮');
+  const skip = step2.slice(skipAt - 120, skipAt + 120);
+  assert.match(skip, /t\('panel\.onboarding\.modeExpert'\)/, '跳过按钮要有文案键');
   assert.doesNotMatch(skip, /disabled=/, '跳过按钮不许被 anyReady 或别的门禁禁用');
 
-  const step4 = page.slice(page.indexOf('{step === 4 ? ('), page.indexOf('{/* 服务商面板'));
-  assert.ok(!step4.includes('skipSetup'), '第四页不再放跳过：走到扫码这一步就该连上');
+  const step4 = page.slice(page.indexOf('{step === 4 ? ('));
+  assert.ok(!step4.includes('skipSetup'), '扫码页不再放跳过：走到扫码这一步就该连上');
 });
 
-test('第三页服务商一家一行：接好就不给「去配置」，跳过与下一步并排靠右', () => {
-  const step3 = page.slice(page.indexOf('{step === 3 ? ('), page.indexOf('{step === 4 ? ('));
-  // 一行一家，不铺两列大卡、也不摆每家那段说明 —— 服务商以后会越来越多。
-  assert.match(step3, /<div className="flex flex-col gap-2">/, '服务商竖着排，一家一行');
-  assert.doesNotMatch(step3, /sm:grid-cols-2/, '不再两列大卡');
-  assert.doesNotMatch(step3, /look\.hint/, '卡片上不再写服务商说明');
-  // 接好之后这一行只剩状态；没接好时能原地一键接入的直接在行里点（ZeroNews），
-  // 还需要整页配置的才给「去配置」（Cloudflare）。
-  assert.match(step3, /\{ready \? null : Quick \? \(/, '已就绪就不再给任何接入入口');
-  assert.match(step3, /<Quick disabled=\{!status\} onChanged=\{\(\) => void loadStatus\(\)\} \/>/, '原地接入按钮就在这一行里');
-  // 两个按钮都靠右，跳过在下一步左边；没配好时下一步点不动。
-  const footer = step3.slice(step3.indexOf('justify-end gap-2 px-4 pb-4'));
-  assert.ok(footer.indexOf('skipSetup') !== -1 && footer.indexOf('skipSetup') < footer.indexOf('setStep(4)'), '跳过在下一步左边');
-  assert.match(footer, /disabled=\{!anyReady\} onClick=\{\(\) => setStep\(4\)\}/, '没配好时下一步是禁用的');
+test('服务商页整体撤掉：引导页不再摆服务商列表与「去配置」', () => {
+  assert.ok(!page.includes('onboardingProvidersOf'), '不再拉服务商列表');
+  assert.ok(!page.includes('PROVIDER_LOOK'), '不再读服务商资料');
+  assert.ok(!page.includes('ZeroNewsQuickLink'), '不再摆原地接入按钮');
+  assert.ok(!page.includes('panel.onboarding.providerRecommended'), '不再有推荐徽标');
+  assert.ok(!/\{step === 3 \? \(/.test(page), '第三页（配网络）已不存在');
 });
 
 test('skipSetup 先落 onboarded 再进门，避免下次又回到引导页', () => {

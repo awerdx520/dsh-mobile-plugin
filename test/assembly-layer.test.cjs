@@ -107,7 +107,9 @@ test('装配层回到一个可读的行数区间（兜底判据）', () => {
   // relay/loopback-auto-wiring.cjs，装配层没有搬回实现，上限随接线声明抬到 557。
   // 2026-12-04 +4：frpc 本机路径取值器的 require 与注入、断链撤回出口的挂载与解绑；实现都在
   // frpc/provision.cjs 与 frpc/runner.cjs，装配层没有搬回实现，上限随接线声明抬到 561。
-  assert.ok(lines <= 561, `lib/impl.js 回到 ${lines} 代码行了；超过 561 说明实现又被搬回装配层`);
+  // 2026-12-06 +5：备用回环端口「留空 = 每次启动随机」的落盘判据（现读 settings.get() 的
+  // 一行与三行注释）；端口策略本身仍在 relay/ingress-guard.cjs 与 sidecar，装配层没有搬回实现。
+  assert.ok(lines <= 566, `lib/impl.js 回到 ${lines} 代码行了；超过 566 说明实现又被搬回装配层`);
 });
 
 test('sidecar 生命周期与镜像推送的实现没有回到装配层', () => {

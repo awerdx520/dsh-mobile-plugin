@@ -10,7 +10,8 @@
  * 三种环境，一条判据链：
  *  1. 被嵌在同源窗口里 → 照父窗口那两处记号算，并盯着它们变（用户在 DSH 里切主题，
  *     这一页当帧跟着换，不用刷新）；
- *  2. 单独在浏览器里打开（没有父窗口 / 跨源读不到）→ 跟随系统 `prefers-color-scheme`；
+ *  2. 单独在浏览器里打开（设置项那颗「打开配置页面」）→ 打开方把 DSH 当时的主题随地址
+ *     带过来（`?dsTheme=dark|light`），按它算；没有这个参数才跟随系统 `prefers-color-scheme`；
  *  3. 读不到任何东西 → 保持 light。
  *
  * 只写 `<html>` 上的 `class` 与 `color-scheme`：这两样是 Appica 主题那套 token 的开关，
@@ -23,6 +24,15 @@ export type ShellTheme = 'light' | 'dark'
 
 const DARK_ATTR = 'data-ds-dark-theme'
 const SOURCE_ATTR = 'data-ds-theme-source'
+/**
+ * DSH 窗口在打开面板时随地址带来的主题（见 `lib/client.js` 的 `themedPanelUrl`）。
+ *
+ * 被嵌在同源 iframe 里时直接读父窗口，这个参数用不上；但设置页那颗「打开配置页面」是
+ * 普通链接，开出来的是**独立标签页**，那里 `window.parent === window`、读不到 DSH 的
+ * 记号。2026-12-06 用户报「主题没有跟随 DSH」就是这一条：独立页只能退到系统偏好。
+ * 所以打开方把当时的一档写进地址，这边读不到父窗口时按它算。
+ */
+const URL_THEME_PARAM = 'dsTheme'
 
 /** 同源父窗口的 document；读不到（跨源 / 顶层窗口）时返回 null。 */
 function parentDocument(): Document | null {
@@ -47,6 +57,16 @@ function fromParent(doc: Document): ShellTheme | null {
   if (source === 'dark') return 'dark'
   if (source === 'light') return 'light'
   return null
+}
+
+/** 打开方随地址带来的那一档（没有 / 值不对就是 null）。 */
+function fromUrl(): ShellTheme | null {
+  try {
+    const value = new URLSearchParams(window.location.search).get(URL_THEME_PARAM)
+    return value === 'dark' || value === 'light' ? value : null
+  } catch {
+    return null
+  }
 }
 
 /** 系统偏好（`matchMedia` 不可用的老环境按亮色）。 */
@@ -98,7 +118,7 @@ export function subscribeShellTheme(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** 当下这一档：手动选过就听手动的，否则跟随父窗口 / 系统。 */
+/** 当下这一档：手动选过就听手动的，否则跟随父窗口 / 地址里带的一档 / 系统。 */
 export function resolveShellTheme(): ShellTheme {
   const picked = shellThemeOverride()
   if (picked) return picked
@@ -107,6 +127,9 @@ export function resolveShellTheme(): ShellTheme {
     const theme = fromParent(doc)
     if (theme) return theme
   }
+  // 独立标签页：读不到父窗口，按打开方随地址带来的那一档算（再没有才跟系统）。
+  const hinted = fromUrl()
+  if (hinted) return hinted
   return fromSystem()
 }
 

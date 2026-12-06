@@ -120,6 +120,11 @@ test('固定开关进配置但不重建健康监听，实际监听状态驱动�
   assert.match(impl, ingressWrite);
   // 变异：把落盘那一格抹掉，同一条守卫必须转红。
   assert.equal(ingressWrite.test(impl.replace('tunnelIngressPort: ingress', 'tunnelIngressPort: 0')), false);
+  // 2026-12-06：留空表示每次启动随机端口，不能把内核临时端口冻成配置值。
+  assert.match(impl, /configuredIngress > 0 && Number\.isInteger\(ingress\)/,
+    '只有配置了固定端口时才把内核改分到的端口落盘；留空保持自动');
+  assert.match(impl, /const configuredIngress = Number\(settings\.get\(\)\.tunnelIngressPort\)/,
+    '判据现读配置，避免保存后 state 仍停在旧值');
   assert.match(impl, /syncNetwork = \(\) => \{[\s\S]*?control\.sync\(\)[\s\S]*?frpRunner\.syncLocalPort\?\.\(\)[\s\S]*?cloudflare\.syncLocalPort\?\.\(\)/);
   assert.match(impl, /zeroNews\.reconcile\?\.\(\)/);
   // 端口真换了才叫 ZeroNews 重判；10 秒健康轮询每拍都走 syncNetwork，不能每拍跑一遍 CLI。

@@ -91,13 +91,13 @@ App 里预置了由项目运营的默认中转地址，开箱就能连；也支�
 
 装好手机 App 只是第一步，插件装在这边才算接通。
 
-在 DeepSeek Harness 的 **设置 → 插件** 里搜索并安装 `dsh-mobile-plugin` 进行安装，然后打开 **设置 → 移动端 → 打开配置页面** 做配对。配对二维码、当前监听地址和中转状态都在那一页，手机上的所有功能都从这页开始。插件会自动更新，通常更新后不用重启 DeepSeek Harness。
+在 DeepSeek Harness 的 **设置 → 插件** 里搜索并安装 `dsh-mobile-plugin` 进行安装，然后打开 **设置 → 移动端** 直接做配对（2026-12-06 起这一项本身就是配置页，不再另开外部页面）。配对二维码、当前监听地址和中转状态都在这里，手机上的所有功能都从这里开始。插件会自动更新，通常更新后不用重启 DeepSeek Harness。
 
 想在没有屏幕的服务器上跑，见 [无头部署与配置接口](docs/headless-deploy.md)，本机接口、移动 API 和会话清理的说明都在那里。
 
 ### 自动更新与更新校验
 
-插件默认会自动更新；不想让它自己更新，可以在插件面板里关掉。默认开着，是想让插件始终跟得上 DSH 的版本——DSH 大版本升级时，插件落后容易被落下、直接失效，跟着更新能少踩这个坑。
+插件默认会自动更新，更新由宿主负责（面板里已不再提供开关）。默认开着，是想让插件始终跟得上 DSH 的版本——DSH 大版本升级时，插件落后容易被落下、直接失效，跟着更新能少踩这个坑。
 
 桌面完整包的 OTA 更新，安装前会先做一次 Ed25519 签名校验：发布方用私钥对版本、平台、通道、包的 sha256 和下载地址签名，客户端用内置公钥验签，验不过就不装。签名私钥离线保管，不跟发布服务器放在一起，中转也拿不到它。
 
@@ -124,29 +124,6 @@ DeepSeek Harness 跑在电脑上，但我不是一直坐在电脑前。出门、
 不方便的话发邮件到 <admin@wnluo.com> 或 <wnluo2@gmail.com>。用着顺手就给仓库点个 star，这是最实在的支持。
 
 隐私政策见 [PRIVACY.md](PRIVACY.md)，常见问题见 [SUPPORT.md](SUPPORT.md)。
-
-## 赞助与合作
-
-公司或产品想支持这个项目的长期维护，见 [赞助与合作页](https://ai-hub.wnluo.com/sponsor)（也可直接发邮件到 <admin@wnluo.com> 说明合作意向）。赞助用于持续的维护与发版；它换来的是鸣谢与沟通渠道，不会解锁功能、不带来特权，也不表示与深度求索存在隶属或背书关系。个人想支持的话，仓库点个 star、App 设置页里的「赞助」入口，或者在[爱发电](https://ifdian.net/a/AI-HUB)支持（微信 / 支付宝都可以）。
-
-### 合作平台
-
-<table>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://www.infistar.cc/register?aff=KXHFFGTF&ref_source=link" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/WNLUO/dsh-mobile-plugin/main/assets/infistar.png" width="163" alt="InfiStar 无限星河 AI"></a>
-    </td>
-    <td>
-      <strong>无限星河 AI × DSH Mobile｜内置渠道 · 全模态统一 API</strong>
-      💡&nbsp;原生内置：InfiStar 无限星河 AI 已作为一条预设渠道放进 App 的「选服务商」，填上自己的 Key 就能用，不用手动配端点。
-      🎨&nbsp;多模态：文本、图像、视频等主流模型一个入口，兼容 OpenAI、Anthropic Messages 与 Gemini 三种接口格式。
-      ⚡&nbsp;按量结算：一个 Key 接多家模型，调用记录与用量可查。
-      🎁&nbsp;通过 <a href="https://www.infistar.cc/register?aff=KXHFFGTF&ref_source=link" target="_blank" rel="noopener noreferrer">专属链接</a> 注册，即支持本项目持续维护。
-    </td>
-  </tr>
-</table>
-
-这是推广合作关系，不构成项目对 InfiStar 无限星河 AI 的背书；功能对所有人一致，不会因合作解锁或隐藏能力。
 
 ## 仓库地图
 

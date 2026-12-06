@@ -34,7 +34,8 @@ const HOST = readSource('host.js');
 const IMPL = readSource('lib/impl.js');
 const BRIDGE = readSource('lib/mobile/host-bridge.js');
 
-const BIN = 'dsh-mobile-plugin';
+// 2026-12-06 改名做 dev 安装测试：以 package.json 为准。
+const BIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name;
 
 // ---------------------------------------------------------------------------
 // 一、摘掉裸包名自挂载行

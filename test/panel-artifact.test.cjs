@@ -149,12 +149,6 @@ test('面板接口地址：反代子路径带前缀，根路径部署不变', ()
   assert.equal(resolverOf('dsh-app://app/api/relay/panel/console')('/api/relay/status'), 'dsh-app://app/api/relay/status',
     '桌面壳协议同样同源');
 
-  // 更新卡的 request 也必须走同一条推导。CI 没有前端依赖，转译整个 relayUpdate.ts 不现实，
-  // 这里用源码文本钉住接线，推导本身由上面 panelApiUrl 的动态用例覆盖。
-  const relaySource = fs.readFileSync(path.join(PLUGIN_DIR, 'React', 'src', 'lib', 'relayUpdate.ts'), 'utf8');
-  assert.match(relaySource, /import\s*\{[^}]*panelApiUrl[^}]*\}\s*from\s*'\.\/api\.ts'/,
-    '更新卡没有从 api.ts 引入 panelApiUrl');
-  assert.match(relaySource, /fetch\(panelApiUrl\(path\),/, '更新卡的 request 没有走同源地址推导');
 
   const html = fs.readFileSync(PANEL, 'utf8');
   assert.ok(html.includes('document.baseURI'), '产物里没有按页面自身地址推前缀的逻辑，多半是没重建');

@@ -55,19 +55,16 @@ test('P2P 弹窗对老宿主的缺字段兜底，不白屏', () => {
 test('异常走红色感叹号弹窗可复制，更新卡逻辑仍挂在控制台', () => {
   const mark = read('components/IssueMark.tsx');
   const consoleSrc = read('Console.tsx');
-  const update = read('components/UpdateCard.tsx');
   const connection = read('components/ConnectionCard.tsx');
   // 2026-11-20 用户要求：报错不铺正文，统一收进标签旁的感叹号；点开有全文与复制按钮。
   assert.match(mark, /text-error/, '感叹号是红色');
   assert.match(mark, /<CopyButton/, '弹窗里能一键复制报错');
   assert.match(mark, /issue\.detail/, '复制的是原文');
-  assert.doesNotMatch(update, /<p className="mt-2 text-xs text-foreground-muted">\s*\{t\('panel\.update\.(?:versionDrift|diskDrift)'/, '版本对不上的两段话不再铺正文');
-  assert.match(update, /onIssues\(issues\)/, '版本对不上交给上层');
-  assert.match(consoleSrc, /versionIssues/, '控制台把详情挂到左列');
+  assert.doesNotMatch(consoleSrc, /versionIssues/, '版本对不上的提示随更新卡一起撤掉');
   // 2026-11-24 用户要求：重启 / 检查更新全挪到顶栏后底部空了，固定高度横条撤掉；
   // 组件留着，顶栏按钮的 portal 与版本提示仍挂在它上面。
   assert.doesNotMatch(consoleSrc, /mt-4 flex h-12 items-center justify-end border-t border-border-muted/, '空横条已撤');
-  assert.match(consoleSrc, /<UpdateCard\s+bare/, '更新卡组件仍在，顶栏按钮与版本提示照旧');
+  assert.doesNotMatch(consoleSrc, /<UpdateCard/, '更新卡组件已删，控制台不再挂它');
   assert.match(connection, /labelExtra=\{[^}]*IssueMark/, '连接状态各行把感叹号挂在标签旁');
   assert.match(connection, /status\.mirror\.ok === false \? <IssueMark/, '会话镜像只在真推送失败（ok===false）挂感叹号，良性跳过不挂');
   // 2026-11-20 用户要求：不可用的长说明不铺在正文，行里只报短状态词，长文进感叹号；复制文案就是「复制」。
@@ -94,10 +91,9 @@ test('主页二维码放大并保留白边，默认隐藏时不渲染 SVG', () =
   assert.match(card, /dangerouslySetInnerHTML=\{\{ __html: pairing\.svg \}\}/);
 });
 
-test('配对与更新合成一张无标题整卡：左六放二维码与控件，右四放网络面板，更新卡逻辑照旧', () => {
+test('配对与网络面板合成一张无标题整卡：左六放二维码与控件，右四放网络面板', () => {
   const app = read('Console.tsx');
   const card = read('components/PairingCard.tsx');
-  const update = read('components/UpdateCard.tsx');
   // 2026-11-23 用户要求：右列四个控件挪到二维码旁边，空出来的右列装网络面板。
   // 更新动作仍独占下面一排，不受上面内容高度推动。
   // 2026-11-24 用户要求：窗口变窄时别过早换行——两列并排的断点从 lg(1024) 降到 880px，窄了靠挤压留白。
@@ -107,14 +103,10 @@ test('配对与更新合成一张无标题整卡：左六放二维码与控件�
   assert.match(app, /<NetworkPanel status=\{status\} \/>/, '右列装网络面板');
   // 2026-11-24 用户要求：更新动作挪到顶栏，底部横条空了就撤，组件逻辑照旧。
   assert.doesNotMatch(app, /mt-4 flex h-12 items-center justify-end border-t border-border-muted/, '底部空横条已撤');
-  assert.match(app, /<UpdateCard\s+bare/, '更新卡仍挂着，顶栏按钮照常');
-  // 2026-11-24 用户要求：自动更新已够用，手动安装那排撤掉。
-  assert.doesNotMatch(update, /flex flex-wrap justify-end gap-1 lg:flex-nowrap/, '手动安装按钮那排已撤');
-  assert.doesNotMatch(app, /<PairingCard\s+fill|<UpdateCard\s+fill/, '等高开关已撤');
+  assert.doesNotMatch(app, /<UpdateCard/, '更新功能已整体撤掉');
+  assert.doesNotMatch(app, /<PairingCard\s+fill/, '等高开关已撤');
   assert.match(card, /bare = false/, '配对卡有裸内容模式');
-  assert.match(update, /bare = false/, '更新卡有裸内容模式');
   assert.doesNotMatch(card, /fill \? 'flex h-full min-h-0 flex-col'/, '不再有 fill 全高分支');
-  assert.doesNotMatch(update, /fill \? 'flex h-full min-h-0 flex-col'/, '不再有 fill 全高分支');
   // 信息行顶部对齐、跟二维码齐平，多出的高度留在卡片下方；信息行这层不许再垂直居中。
   assert.match(card, /className="flex min-w-0 flex-1 flex-col"/, '二维码旁的控件列顶部对齐，不靠 justify 拉散');
   assert.doesNotMatch(card, /flex-1 flex-col justify-/, '信息行不许 justify-around/center 把行拉到中间');

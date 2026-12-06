@@ -87,7 +87,8 @@ test('cordis.patch.yml 仍然挂载本插件自己', () => {
   const self = bundleRows.flatMap((row) => (Array.isArray(row.insert) ? row.insert : []))
     .find((row) => row && row.id === 'dsh-mobile');
   assert.ok(self, 'bundle 层要 insert 一行 dsh-mobile');
-  assert.equal(self.name, 'dsh-mobile-plugin');
+  // 2026-12-06 改名做 dev 安装测试：以 package.json 为准，不再写死。
+  assert.equal(self.name, require('../package.json').name);
 });
 
 test('没有任何一行还直接把 auto 挂起来', () => {

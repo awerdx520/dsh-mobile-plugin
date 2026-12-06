@@ -11,24 +11,21 @@
 // 2026-11-25：直连那一行复用错误档带回环 health 被抢的原因。
 // 用途：首次接入引导页；错误处可直接提交脱敏摘要与诊断附件，并回显反馈编号。
 /**
- * 首次接入引导（四步）：宿主还没配过、或走 `/api/relay/panel/setup` 时进这一页。
+ * 首次接入引导（三步）：宿主还没配过、或走 `/api/relay/panel/setup` 时进这一页。
  *
  * 一屏一页，顺序照新用户真实的动作走：
  *   1. **下载 App** —— 手机还没装 App 的话，后面扫码也没处扫；
  *   2. **选个方式** —— 先看用户有没有网络基础：小白走引导，自己会配的直接进控制台；
- *   3. **配网络** —— 按地区（默认按界面语言，可手动切）列出服务商，主推一家；这一页可以
- *      **跳过**，跳过就直接进控制台（不接线路、也不去扫码页）；
- *   4. **扫码连接** —— 线路接好之后才放二维码，手机扫了才能连。
+ *   3. **扫码连接** —— 局域网直连由宿主自动拉起，接好之后才放二维码，手机扫了才能连。
  *
- * 局域网直连照旧一起开着，在家同一 Wi-Fi 也能扫。兜底的隧道（Tailcat / Cloudflare / P2P）
- * 只当兜底，新装用户只靠局域网、自己配的线路和兜底隧道。
+ * 2026-12-06：用户要求面板只保留自定义中转配置，原来的「配网络 / 服务商列表」那一页整体
+ * 撤掉（`lib/onboarding-providers.tsx` 随之一并删除），想配线路的人进控制台自己配。
  *
- * 服务商清单来自 `lib/onboarding-providers.tsx`，加一家只改那份注册表，不碰这一页。
+ * 局域网直连照旧一起开着，在家同一 Wi-Fi 也能扫。兜底的隧道（Tailcat / P2P）只当兜底。
  */
 // 首次取码失败可重试，后台续码保留已有二维码；扫码绑定成功后进入插件主页。
 // 2026-11-24：配对码一变就重取二维码，显示前也认当前票 —— 旧码里的票据已作废，扫了只会被宿主判「电脑拒绝新设备」。
 import { Alert, AlertDescription, AlertIcon, AlertTitle } from '@appica/ui-react/alert'
-import { Badge } from '@appica/ui-react/badge'
 import { Button } from '@appica/ui-react/button'
 import { Card } from '@appica/ui-react/card'
 import { CopyButton } from '@appica/ui-react/copy-button'
@@ -50,14 +47,12 @@ import { connectionFeedbackFacts } from './lib/feedback-diagnostics.ts'
 import { DownloadChannelsGrid } from './components/DownloadAppButton.tsx'
 import { FirewallDialog } from './components/FirewallDialog.tsx'
 import { InfoList, InfoRow, ToneValue } from './components/InfoRow.tsx'
-import { PROVIDER_LOOK } from './components/ProviderLook.tsx'
 import { QuestionMark } from './components/QuestionMark.tsx'
 import { submitDirectFeedback } from './components/IssueMark.tsx'
 import {
   apiGet,
   apiMessageText,
   apiPost,
-  cloudflareStart,
   errorText,
   lanFallbackReason,
   pairingRenewIn,
@@ -77,10 +72,6 @@ import {
   verdictText,
   verdictTone,
 } from './lib/selfcheck.ts'
-import { onboardingProvidersOf, regionHasReadyRoute, type OnboardingProvider } from './lib/onboarding-providers.tsx'
-import type { NetworkRegion } from './lib/network-region.ts'
-import { defaultRegionOf } from './lib/network-region.ts'
-import { usePanelLanguage } from './lib/i18n/use-language.ts'
 import { t } from './lib/i18n/index.ts'
 import { pageVisible } from './lib/embed-visibility.ts'
 import { usePairingCompletion } from './lib/usePairingCompletion.ts'
@@ -115,18 +106,12 @@ export function Onboarding({ onDone }: Props) {
   const [pairing, setPairing] = useState<PairingInfo | null>(null)
   const [pairingError, setPairingError] = useState('')
   const [preferred, setPreferred] = useState('')
-  /** 当前地区：没手动选过时跟界面语言走，用户可切。 */
-  const [chosenRegion, setChosenRegion] = useState<NetworkRegion | null>(null)
-  const language = usePanelLanguage()
-  const region = chosenRegion ?? defaultRegionOf(language)
-  /** 走到第几页：1 下载 App、2 选个方式、3 配网络、4 扫码连接。 */
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+  /** 走到第几页：1 下载 App、2 选个方式、4 扫码连接（原「配网络」服务商页已撤）。 */
+  const [step, setStep] = useState<1 | 2 | 4>(1)
   /** 第四页出码前的自检结果：码里的地址宿主真拨了一遍。 */
   const [check, setCheck] = useState<PairingCheck | null>(null)
   const [checkRunning, setCheckRunning] = useState(false)
   const [checkError, setCheckError] = useState('')
-  /** 正在配置哪家服务商（null = 没开面板）；开了就把它自己那一页铺上来。 */
-  const [providerOpen, setProviderOpen] = useState<OnboardingProvider['provider'] | null>(null)
   const [firewallOpen, setFirewallOpen] = useState(false)
   const [qrZoomOpen, setQrZoomOpen] = useState(false)
   const [tailcatOpen, setTailcatOpen] = useState(false)
@@ -223,33 +208,6 @@ export function Onboarding({ onDone }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只要第一次那一轮
   }, [addresses, status])
 
-  /**
-   * 国际：Cloudflare 快隧道自动开（用户点进引导页就该能扫）。
-   * 国内：只露 ZeroNews 一家，由用户在卡片里自己接上。
-   */
-  const autoStartedCf = useRef(false)
-  useEffect(() => {
-    const cf = status?.cloudflare
-    if (autoStartedCf.current || region !== 'global' || !cf || !cf.available) return
-    if (cf.running || cf.starting || cf.retrying || cf.waitingForPort) {
-      autoStartedCf.current = true
-      return
-    }
-    autoStartedCf.current = true
-    void cloudflareStart()
-      .catch(() => undefined)
-      .then(() => loadStatus())
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, status?.cloudflare])
-
-  async function loadStatus() {
-    try {
-      setStatus(await apiGet<StatusView>('/api/relay/status'))
-    } catch {
-      /* 临时读不到就等下一轮轮询。 */
-    }
-  }
-
   async function loadPairing() {
     setPairingError('')
     try {
@@ -283,13 +241,8 @@ export function Onboarding({ onDone }: Props) {
     }
   }
 
-  /** 服务商清单（主推排最前）+ 当前地区是否已有能用的线路。 */
-  const providers = onboardingProvidersOf(region)
-  const readyCtx = { status: status as StatusView }
-  const anyReady = status !== null && regionHasReadyRoute(region, readyCtx)
-  /** 只有还需要整页配置的服务商才会占满一屏；能原地接上的（ZeroNews）不在这里。 */
-  const ActivePage = providers.find((entry) => entry.provider === providerOpen && entry.Page)?.Page ?? null
-
+  /** 线路接好没有：局域网直连由宿主自动拉起，起来后才出二维码。 */
+  const anyReady = status !== null && status.enabled
   /** 接好之后再去取二维码；没接好时码里没有可用的远程路，取了也是空的。 */
   useEffect(() => {
     if (anyReady && status?.enabled && !pairing?.svg) void loadPairing()
@@ -576,10 +529,9 @@ export function Onboarding({ onDone }: Props) {
     : null
 
   /** 四步的标题都取自现成文案，不另起一套叫法。 */
-  const steps: { value: 1 | 2 | 3 | 4; title: string }[] = [
+  const steps: { value: 1 | 2 | 4; title: string }[] = [
     { value: 1, title: t('panel.download.title') },
     { value: 2, title: t('panel.onboarding.modeTitle') },
-    { value: 3, title: t('panel.onboarding.setupTitle') },
     { value: 4, title: t('panel.onboarding.pairingHint') },
   ]
 
@@ -658,92 +610,13 @@ export function Onboarding({ onDone }: Props) {
             <p className="text-center text-sm font-medium text-foreground-strong">{t('panel.onboarding.modeTitle')}</p>
             <p className="text-center text-xs leading-5 text-foreground-muted">{t('panel.onboarding.modeHint')}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button variant="primary" onClick={() => setStep(3)}>
+              <Button variant="primary" onClick={() => setStep(4)}>
                 {t('panel.onboarding.modeBeginner')}
               </Button>
               <Button variant="outline" onClick={() => void skipSetup()}>
                 {t('panel.onboarding.modeExpert')}
               </Button>
             </div>
-          </div>
-        </Card>
-      ) : null}
-
-      {/* 第三页：选地区 + 服务商。接好了才放行到扫码页；不想接的人可以直接跳过进控制台。 */}
-      {step === 3 ? (
-        <Card frame="solid" className="w-full max-w-4xl">
-          <div className="flex flex-col gap-4 p-4">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-foreground-strong">{t('panel.onboarding.setupTitle')}</span>
-                <div className="ml-auto inline-flex rounded-md border border-border-muted p-0.5">
-                  {(['cn', 'global'] as NetworkRegion[]).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setChosenRegion(value)}
-                      className={cn(
-                        'cursor-pointer rounded px-2.5 py-1 text-xs transition-colors',
-                        region === value ? 'bg-primary text-primary-foreground' : 'text-foreground-muted hover:text-foreground-strong',
-                      )}
-                    >
-                      {t(value === 'cn' ? 'panel.region.china' : 'panel.region.global')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <p className="text-xs leading-5 text-foreground-muted">
-                {t('panel.onboarding.setupHint')}
-                <span className="ml-1">{t('panel.onboarding.regionAuto')}</span>
-              </p>
-            </div>
-
-            {/* 一家一行：图标、名字、推荐标签、状态，没接好时右边再给接入入口。
-                能原地一键接入的直接在行里点；还需要整页配置的才进它自己的面板。
-                接好之后这一行就是纯状态，改配置去控制台。 */}
-            <div className="flex flex-col gap-2">
-              {providers.map((entry) => {
-                const look = PROVIDER_LOOK[entry.provider]
-                const ready = status !== null && entry.ready(readyCtx)
-                const Quick = entry.Quick
-                return (
-                  <div
-                    key={entry.provider}
-                    className={cn(
-                      'flex min-h-14 flex-wrap items-center gap-2 rounded-lg border border-border-muted p-3',
-                      entry.primary ? 'bg-primary-subtle' : '',
-                    )}
-                  >
-                    <span className="flex size-6 items-center justify-center">{look.icon}</span>
-                    <span className="text-sm font-medium text-foreground-strong">{t(look.name)}</span>
-                    {entry.primary ? <Badge variant="soft" size="xs">{t('panel.onboarding.providerRecommended')}</Badge> : null}
-                    <span className={cn('ml-auto text-xs', ready ? 'text-foreground-strong' : 'text-foreground-muted')}>
-                      {ready ? t('panel.onboarding.providerReady') : t('panel.onboarding.providerNotReady')}
-                    </span>
-                    {ready ? null : Quick ? (
-                      <Quick disabled={!status} onChanged={() => void loadStatus()} />
-                    ) : (
-                      <Button
-                        variant={entry.primary ? 'primary' : 'outline'}
-                        size="sm"
-                        disabled={!status}
-                        onClick={() => setProviderOpen(entry.provider)}
-                      >
-                        {t('panel.onboarding.configure')}
-                      </Button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4">
-            <Button variant="ghost" onClick={() => void skipSetup()}>
-              {t('panel.onboarding.skipSetup')}
-            </Button>
-            <Button variant="primary" disabled={!anyReady} onClick={() => setStep(4)}>
-              {t('panel.onboarding.next')}
-            </Button>
           </div>
         </Card>
       ) : null}
@@ -891,28 +764,10 @@ export function Onboarding({ onDone }: Props) {
               {t('panel.onboarding.check.retry')}
             </Button>
             <Button variant="primary" disabled={!anyReady} onClick={enterNow}>
-              {anyReady ? t('panel.onboarding.enterPlugin') : t('panel.onboarding.providerNotReady')}
+              {anyReady ? t('panel.onboarding.enterPlugin') : t('panel.onboarding.lanNoStart')}
             </Button>
           </div>
         </Card>
-      ) : null}
-
-      {/* 还要整页配置的服务商：复用其自己的面板铺满一屏，配完关掉即可。
-          能原地一键接入的（ZeroNews）走上面的行内按钮，不会到这里。 */}
-      {ActivePage && status ? (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-background p-4 sm:p-6">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-            <ActivePage
-              open
-              onOpenChange={(next) => {
-                if (!next) setProviderOpen(null)
-              }}
-              status={status}
-              busy=""
-              onChanged={() => void loadStatus()}
-            />
-          </div>
-        </div>
       ) : null}
 
       <FirewallDialog open={firewallOpen} onOpenChange={setFirewallOpen} port={lanPortText} />

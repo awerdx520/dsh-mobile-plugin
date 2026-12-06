@@ -78,50 +78,27 @@ test('IPv6 那份只摆出来、不进「手机优先用这条」那个选择', 
   );
 });
 
-test('调试 OTA 的前端入口已经不显示，但后端接口与客户端函数都留着', () => {
-  const card = read('UpdateCard.tsx');
-  const client = fs.readFileSync(path.join(__dirname, '..', 'React', 'src', 'lib', 'relayUpdate.ts'), 'utf8');
-  // 前端那块「本机调试 OTA」不显示了（现在不需要 OTA 了），后端保留。所以这条断言反过来钉：
-  // 卡片里一处都不许再有 OTA 的东西。
+test('更新入口整体撤掉：组件、客户端与领域表都不在', () => {
+  const root = path.join(__dirname, '..', 'React', 'src');
   for (const gone of [
-    'panel.update.otaSection',
-    'panel.update.otaCheck',
-    'panel.update.otaInstall',
-    'panel.update.otaVersion',
-    'otaStatus',
-    'otaCheck',
-    'otaApply',
+    'components/UpdateCard.tsx',
+    'components/AutoUpdateSection.tsx',
+    'lib/relayUpdate.ts',
+    'lib/market.ts',
   ]) {
-    assert.ok(!card.includes(gone), `更新卡里又出现了 ${gone}：前端那块已经按用户要求删掉了`);
+    assert.ok(!fs.existsSync(path.join(root, gone)), `${gone} 已随更新功能删除，别再回来`);
   }
-  // 客户端函数与三条路径必须还在：用户明说「后端不用删」。
-  assert.match(client, /export const otaStatus/, '客户端函数留着（后端还在，要恢复只加回 JSX）');
-  assert.match(client, /\/api\/relay\/update\/ota\/status/);
-  assert.match(client, /\/api\/relay\/update\/ota\/check/);
-  assert.match(client, /\/api\/relay\/update\/ota\/apply/);
-});
-
-test('手动安装入口已撤，来源提示条也不显示', () => {
-  const card = read('UpdateCard.tsx');
-  assert.doesNotMatch(card, /localSource/, '不再按安装来源决定按钮给不给');
-  assert.doesNotMatch(card, /<Button variant="primary"/, '页面上不再给「立即更新」');
-  assert.doesNotMatch(card, /forceHint/, '「强制更新」也一并撤掉');
-  assert.ok(!card.includes('这台不是从 npm 装的'), '不再显示非 npm 来源提示条');
-});
-
-test('宿主说没法就地换代时，更新卡不许把用户往插件市场带', () => {
-  const card = read('UpdateCard.tsx');
-  // 判据仍是宿主回的 `available: false`，但按 2026-11-24 用户要求，卡片正文一律不显示。
-  assert.match(
-    card,
-    /setNoShell\(next\.available !== true\)/,
-    '宿主回 available:false 仍要记进 noShell，供顶栏按钮的显示判据使用',
+  const app = fs.readFileSync(path.join(root, 'Console.tsx'), 'utf8');
+  assert.doesNotMatch(app, /UpdateCard|versionIssues/, '控制台不再挂更新卡，也没有版本对不上的提示');
+  const pairing = fs.readFileSync(path.join(root, 'components', 'PairingCard.tsx'), 'utf8');
+  assert.doesNotMatch(pairing, /AutoUpdateSection/, '配对卡右列不再有自动更新开关');
+  const update = fs.readFileSync(path.join(root, 'lib', 'i18n', 'messages', 'update.ts'), 'utf8');
+  const keys = [...update.matchAll(/'panel\.update\.[a-zA-Z]+'/g)].map((m) => m[0]);
+  assert.deepEqual(
+    [...new Set(keys)].sort(),
+    ["'panel.update.runningVersion'", "'panel.update.unknownVersion'"],
+    '更新文案只剩版本号两条',
   );
-  assert.doesNotMatch(card, /panel\.update\.nothingToInstall/, '无头 / 源码同步那句话不再显示');
-  assert.doesNotMatch(card, /panel\.update\.noMarketTitle/, '「去设置里更新」的引导不再出现');
-  const body = card.slice(card.indexOf('const body = ('));
-  assert.doesNotMatch(body, /panel\.update\.runningVersion/, '运行中版本不在卡片正文里');
-  assert.doesNotMatch(body, /<p |<Alert|<InfoList/, '卡片正文不铺任何提示');
 });
 
 test('网络配置弹窗：两列一屏、局域网开关撤掉、配对策略是开关', () => {

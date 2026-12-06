@@ -45,7 +45,9 @@ import {
  */
 const WEB_PROFILE_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 
-const BIN_NAME = 'dsh-mobile-plugin'
+// 2026-12-06：包名按本地 package.json 走（测试安装用 dsh-mobile-plugin-dev）——
+// `dropBareNameSelfMounts` 与 bundle 里那一行必须同名，否则无头宿主会去解析一个装不上的名字。
+const BIN_NAME = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'package.json'), 'utf8')).name
 const PROFILE_NAME = process.env.DSH_MOBILE_PROFILE || 'mobile'
 const PACKAGE_DIR = dirname(fileURLToPath(import.meta.url))
 // The bundle layer fallback resolves plugins out of the installing package's

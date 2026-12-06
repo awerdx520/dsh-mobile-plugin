@@ -19,7 +19,6 @@
 // 用途：网络配置——自建中转、直连、IPv4/IPv6、TCP、FRP 与局域网地址都在这一页改。
 // 2026-11-26：七栏按用户指定顺序重排为一段自然流（局域网 / 自建中转 / IPv4 / IPv6 / TCP 直连 / 直连 / FRP），空位留末尾。
 // 2026-11-26：服务商线路入口挪到字段上方、紧跟标题，让不自建网络的用户先看到可选线路；分隔线改在它下方。
-import { Badge } from '@appica/ui-react/badge'
 import { Button, buttonVariants } from '@appica/ui-react/button'
 import { Card } from '@appica/ui-react/card'
 import {
@@ -41,9 +40,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiMessageText, frpConfig, importFrp, probeDirect, probeRelays, publicIp, stopFrp, type AddressBook, type ConfigPatch, type StatusView } from '../lib/api.ts'
 import { RELAY_REPO_URL } from '../lib/links.ts'
 import { t } from '../lib/i18n/index.ts'
-import type { NetworkProvider } from '../lib/network-region.ts'
 import { AddressPicker } from './AddressPicker.tsx'
-import { NetworkRegions } from './NetworkRegions.tsx'
 
 type ComboOption = { value: string; label: string }
 /** 一颗「检测」按钮（回环命中本机）的结果状态。 */
@@ -108,41 +105,6 @@ function AddressCombo({
   )
 }
 
-/**
- * 首页那两张大入口卡：服务商 / 自定义网络。
- *
- * 做成大块而不是小条目 —— 这块后面还要往里丰富内容，卡片本身得撑得起版面。
- * 两张卡样式完全同一份，只换标题和说明，免得左右两张越改越不一样。
- */
-function NetworkChoiceCard({ title, description, badge, onClick }: {
-  title: string
-  description: string
-  badge?: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-[220px] cursor-pointer flex-col items-start gap-4 rounded-xl border border-border-muted bg-background-muted/40 p-6 text-left transition-colors hover:bg-background-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <span className="flex flex-col gap-2">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-lg font-semibold text-foreground-strong">{title}</span>
-          {badge ? <Badge variant="soft" size="xs">{badge}</Badge> : null}
-        </span>
-        <span className="text-sm leading-6 text-foreground-muted">{description}</span>
-      </span>
-      <span className="mt-auto inline-flex items-center gap-1 text-sm text-foreground-muted">
-        {t('panel.network.choice.enter')}
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12h14m-6-6 6 6-6 6" />
-        </svg>
-      </span>
-    </button>
-  )
-}
-
 type Props = {
   /** 首页显示网络配置时为真；离开首页（进地区 / 服务商页）置假，字段随之复位。 */
   open: boolean
@@ -159,8 +121,6 @@ type Props = {
   onSavePreferred: (address: string) => void
   /** 面板做过断开 / 重置后让外层重读宿主状态，连接卡那行跟着变。 */
   onProviderChanged?: () => void
-  /** 面板「登录」按钮：跳到服务商配置页走一键接入。 */
-  onOpenProvider?: (provider: NetworkProvider) => void
 }
 
 /**
@@ -200,10 +160,7 @@ export function RelayConfigDialog({
   onSave,
   onSavePreferred,
   onProviderChanged,
-  onOpenProvider,
 }: Props) {
-  /** 首页先看两张大入口卡；点一张就收起卡片、展开那块详细区域，顶部可返回。 */
-  const [networkChoice, setNetworkChoice] = useState<'choice' | 'provider' | 'custom'>('choice')
   const [relayUrl, setRelayUrl] = useState(status.relayUrl)
   /** 直连地址（`manualLanUrl`）：用户手填的穿透域名 / 公网 IP。 */
   const [manualLanUrl, setManualLanUrl] = useState('')
@@ -611,50 +568,12 @@ export function RelayConfigDialog({
     <>
       {/* 网络配置铺在首页（2026-11-23 用户要求）：同一套字段与控制台组件，不再单开一页、
           也没有「关闭返回」。字段的初始化仍挂 `open`（首页为真、离开首页为假），离开再回来自动复位。 */}
-      {/* 公告刘海贴在卡片上沿：卡片内层 overflow-hidden，所以交给外面这层 relative 定位。 */}
-      <div className="relative">
-        <div className="absolute start-1/2 top-0 z-10 min-w-[30rem] max-w-[80%] -translate-x-1/2 rounded-b-2xl border-x border-b border-border-muted bg-background px-8 py-1 text-center text-sm font-semibold text-foreground-muted">
-          {t('panel.notice.text')}
-        </div>
-        <Card frame="solid">
-          {/* 首页先看两张大入口卡（2026-11-28 用户要求）：这一块后面还要丰富，卡片做成大块。 */}
-          <div className={networkChoice === 'choice' ? 'grid grid-cols-1 gap-4 px-4 pb-5 pt-8 md:grid-cols-2' : 'hidden'}>
-            <NetworkChoiceCard
-              title={t('panel.network.choice.providerTitle')}
-              description={t('panel.network.choice.providerDesc')}
-              badge={t('panel.network.choice.recommended')}
-              onClick={() => setNetworkChoice('provider')}
-            />
-            <NetworkChoiceCard
-              title={t('panel.network.choice.customTitle')}
-              description={t('panel.network.choice.customDesc')}
-              onClick={() => setNetworkChoice('custom')}
-            />
-          </div>
-
-          {/* 点进任意一张卡：入口退出，详细区域展开，顶部留返回。 */}
-          <div className={networkChoice === 'choice' ? 'hidden' : ''}>
-            <div className="flex items-center gap-3 border-b border-border-muted px-4 pb-3 pt-8">
-              <button
-                type="button"
-                onClick={() => setNetworkChoice('choice')}
-                className="inline-flex cursor-pointer items-center gap-1 text-sm text-foreground-muted hover:text-foreground-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M19 12H5m6-6-6 6 6 6" />
-                </svg>
-                {t('panel.network.choice.back')}
-              </button>
-              <span className="text-sm font-medium text-foreground-strong">
-                {t(networkChoice === 'provider' ? 'panel.network.choice.providerTitle' : 'panel.network.choice.customTitle')}
-              </span>
-            </div>
-            <div className="flex flex-col gap-5 px-4 pb-4 pt-4">
-              <section className={networkChoice === 'provider' ? 'flex flex-col gap-3' : 'hidden'}>
-                <NetworkRegions status={status} onChanged={onProviderChanged} onOpenProvider={onOpenProvider} />
-              </section>
-              <section className={networkChoice === 'custom' ? 'flex flex-col gap-3' : 'hidden'}>
-              {/* 自定义网络：用户自己填地址的那一组，标题跟服务商线路同款。 */}
+      {/* 2026-12-06：用户要求面板只留自定义中转配置，上沿公告刘海一并撤掉。 */}
+      <Card frame="solid">
+          {/* 服务商入口与推荐已撤（2026-12-06 用户要求）：配网只留自建这套，字段直接铺开。 */}
+          <div className="flex flex-col gap-5 px-4 pb-4 pt-8">
+            <section className="flex flex-col gap-3">
+              {/* 自定义网络：用户自己填地址的那一组。 */}
               <span className="text-sm font-medium text-foreground-strong">{t('panel.network.customTitle')}</span>
               <div className="grid grid-cols-1 items-start gap-x-8 gap-y-4 lg:grid-cols-2">
                   {/* 局域网地址：下拉直接选（不手填），网卡取不到时可「添加地址」；可点「检测」回环验证。 */}
@@ -964,9 +883,8 @@ export function RelayConfigDialog({
               </div>
             </section>
           </div>
-        </div>
 
-        <div className={networkChoice === 'custom' ? 'flex items-center justify-end gap-2 border-t border-border-muted p-3' : 'hidden'}>
+        <div className="flex items-center justify-end gap-2 border-t border-border-muted p-3">
             {/* 出站协议族：文字按钮带出设置弹窗，紧挨「保存配置」靠右，不占正文行。 */}
             <button
               type="button"
@@ -987,7 +905,6 @@ export function RelayConfigDialog({
             </Button>
           </div>
         </Card>
-      </div>
 
       {/* 局域网地址：清单放在弹窗里，几条都不影响主窗。选中即存（与配对卡同一份口径）。 */}
       <Dialog open={lanPickerOpen} onOpenChange={setLanPickerOpen}>
