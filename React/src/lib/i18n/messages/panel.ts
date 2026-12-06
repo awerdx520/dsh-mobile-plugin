@@ -1050,6 +1050,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': '局域网直连已关闭',
     'panel.connection.lanPort': '局域网端口',
     'panel.address.ipv6Pick': '{kind}（手机按实测择优）',
+    'panel.address.title': '连接地址',
+    'panel.status.trafficTitle': '连接流量',
   },
   'zh-Hant': {
     'panel.address.lan': '區域網路位址',
@@ -1153,6 +1155,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': '區域網路直連已關閉',
     'panel.connection.lanPort': '區域網路連接埠',
     'panel.address.ipv6Pick': '{kind}（手機依實測擇優）',
+    'panel.address.title': '連線位址',
+    'panel.status.trafficTitle': '連線流量',
   },
   en: {
     'panel.address.lan': 'LAN address',
@@ -1256,6 +1260,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'LAN direct is off',
     'panel.connection.lanPort': 'LAN port',
     'panel.address.ipv6Pick': '{kind} (the phone picks whichever is faster)',
+    'panel.address.title': 'Addresses',
+    'panel.status.trafficTitle': 'Traffic',
   },
   ja: {
     'panel.address.lan': 'LAN アドレス',
@@ -1359,6 +1365,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'LAN 直結はオフです',
     'panel.connection.lanPort': 'LAN ポート',
     'panel.address.ipv6Pick': '{kind}（実測で速い方をスマホが選びます）',
+    'panel.address.title': '接続先',
+    'panel.status.trafficTitle': '接続トラフィック',
   },
   ko: {
     'panel.address.lan': 'LAN 주소',
@@ -1462,6 +1470,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'LAN 직접 연결이 꺼져 있습니다',
     'panel.connection.lanPort': 'LAN 포트',
     'panel.address.ipv6Pick': '{kind} (휴대폰이 실측으로 더 빠른 쪽을 고릅니다)',
+    'panel.address.title': '연결 주소',
+    'panel.status.trafficTitle': '연결 트래픽',
   },
   de: {
     'panel.address.lan': 'LAN-Adresse',
@@ -1565,6 +1575,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'LAN-Direktverbindung ist aus',
     'panel.connection.lanPort': 'LAN-Port',
     'panel.address.ipv6Pick': '{kind} (Handy wählt das schnellste)',
+    'panel.address.title': 'Adressen',
+    'panel.status.trafficTitle': 'Verkehr',
   },
   es: {
     'panel.address.lan': 'Dirección LAN',
@@ -1668,6 +1680,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'Conexión directa LAN desactivada',
     'panel.connection.lanPort': 'Puerto LAN',
     'panel.address.ipv6Pick': '{kind} (el teléfono elige el más rápido)',
+    'panel.address.title': 'Direcciones',
+    'panel.status.trafficTitle': 'Tráfico',
   },
   fr: {
     'panel.address.lan': 'Adresse réseau local',
@@ -1771,6 +1785,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'Connexion directe réseau local désactivée',
     'panel.connection.lanPort': 'Port du réseau local',
     'panel.address.ipv6Pick': '{kind} (le téléphone choisit le plus rapide)',
+    'panel.address.title': 'Adresses',
+    'panel.status.trafficTitle': 'Trafic',
   },
   pt: {
     'panel.address.lan': 'Endereço da rede local',
@@ -1874,6 +1890,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'Ligação direta à rede local desligada',
     'panel.connection.lanPort': 'Porta da rede local',
     'panel.address.ipv6Pick': '{kind} (o telemóvel escolhe o mais rápido)',
+    'panel.address.title': 'Endereços',
+    'panel.status.trafficTitle': 'Tráfego',
   },
   ru: {
     'panel.address.lan': 'Адрес локальной сети',
@@ -1977,6 +1995,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'Прямое подключение по локальной сети выключено',
     'panel.connection.lanPort': 'Порт локальной сети',
     'panel.address.ipv6Pick': '{kind} (телефон выбирает быстрейший)',
+    'panel.address.title': 'Адреса подключения',
+    'panel.status.trafficTitle': 'Трафик соединения',
   },
   tr: {
     'panel.address.lan': 'Yerel ağ adresi',
@@ -2080,6 +2100,8 @@ export const ADDRESS: PanelMessages = {
     'panel.onboarding.lanOff': 'Yerel ağ doğrudan bağlantısı kapalı',
     'panel.connection.lanPort': 'Yerel ağ portu',
     'panel.address.ipv6Pick': '{kind} (telefon gerçek teste göre en iyisini seçer)',
+    'panel.address.title': 'Adresler',
+    'panel.status.trafficTitle': 'Bağlantı trafiği',
   },
 }
 

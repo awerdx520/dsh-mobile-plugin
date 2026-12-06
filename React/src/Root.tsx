@@ -3,7 +3,8 @@
  *
  * 几条地址由宿主吐同一份 HTML（`lib/routes/control-plane.js` 那几条 `/api/relay/panel*`），
  * 差别全在这里：`/panel` 自己问宿主配过没有、`/panel/setup` 强制引导、`/panel/settings`
- * 强制主页、`/panel/remote` 进远程电脑页。原先还有 `/panel/debug` 调试页，2026-11-17 删除。
+ * 强制主页、`/panel/status` 进只读状态页、`/panel/remote` 进远程电脑页。原先还有
+ * `/panel/debug` 调试页，2026-11-17 删除。
  *
  * **主页只有控制台这一版**（`Console.tsx`）：原先另有一版网页设置页（`App.tsx`），
  * 2026-11-15 收成一套，根地址与各入口统一进控制台。认后缀用 `endsWith`：这一页可能挂在
@@ -18,6 +19,7 @@ import { Console } from './Console.tsx'
 import { Im } from './Im.tsx'
 import { Onboarding } from './Onboarding.tsx'
 import { Remote } from './Remote.tsx'
+import { Status } from './Status.tsx'
 import { apiGet, errorText, type StatusView } from './lib/api.ts'
 import { reportPanelState } from './lib/panel-load.ts'
 import { t } from './lib/i18n/index.ts'
@@ -32,6 +34,7 @@ import { t } from './lib/i18n/index.ts'
  *   它们本来就在正常用。
  * - `.../api/relay/panel/setup`     强制先走引导，走完才进控制台（想再看一遍流程时用）。
  * - `.../api/relay/panel/settings`  强制进控制台，跳过引导（演示 / 排查时用）。
+ * - `.../api/relay/panel/status`    强制进只读状态页（桌面端那颗手机图标点开的那一窗）。
  * - `.../api/relay/panel/remote`    强制进远程电脑独立页。
  *
  * 用 `endsWith` 而不是全等：这一页挂在某个前缀下面，前缀变了不该把几条路弄丢。
@@ -40,14 +43,16 @@ export function Root() {
   const path = window.location.pathname.replace(/\/+$/, '')
   const forcedSetup = path.endsWith('/setup')
   const forcedSettings = path.endsWith('/settings')
+  /** `/api/relay/panel/status`：只读状态页（桌面端那颗手机图标点开的那一窗，见 `Status.tsx`）。 */
+  const forcedStatus = path.endsWith('/status')
   /** `/api/relay/panel/remote`：远程电脑独立页（桌面端那颗电脑图标点开的那一窗）。 */
   const forcedRemote = path.endsWith('/remote')
   /** `/api/relay/panel/im`：IM 机器人配置页，独立一屏，不经过引导判定。 */
   const forcedIm = path.endsWith('/im')
-  /** 除强制引导 / 强制主页 / 远程电脑页 / IM 页之外（含根地址与 `/console`）都要先问宿主配过没有。 */
-  const needsStatus = !forcedSetup && !forcedSettings && !forcedRemote && !forcedIm
+  /** 除强制引导 / 强制主页 / 状态页 / 远程电脑页 / IM 页之外（含根地址与 `/console`）都要先问宿主配过没有。 */
+  const needsStatus = !forcedSetup && !forcedSettings && !forcedStatus && !forcedRemote && !forcedIm
   /** null = 首屏状态尚未返回；请求失败时显示错误与重新载入入口。强制主页直接当作已配过。 */
-  const [configured, setConfigured] = useState<boolean | null>(forcedSettings ? true : null)
+  const [configured, setConfigured] = useState<boolean | null>(forcedSettings || forcedStatus ? true : null)
   /** null = 还没问到。真 = 第一次装进正在跑的 DSH、还没完整重启：只给「请重启」拦截页。 */
   const [firstInstallPendingRestart, setFirstInstallPendingRestart] = useState<boolean | null>(null)
   const [startupError, setStartupError] = useState('')
@@ -112,6 +117,8 @@ export function Root() {
       </main>
     )
   }
+
+  if (forcedStatus) return <Status />
 
   if (forcedRemote) return <Remote />
 

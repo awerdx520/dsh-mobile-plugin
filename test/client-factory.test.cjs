@@ -12,7 +12,7 @@
  * 是引入打包器，那会让「OTA 直接发源码」这条部署路径整个失效。
  *
  * 这里测的是它的行为，以及「它赖以工作的形状」——形状一变设置页会静默变空白，而没有
- * 任何测试会红。2026-11-17 起也测设置卡上那两颗侧边栏图标开关的落盘与即时联动。
+ * 任何测试会红。2026-11-17 起也测设置卡上那颗侧边栏入口开关的落盘与即时联动。
  */
 
 const test = require('node:test');
@@ -131,6 +131,11 @@ function elements(node, out = []) {
   out.push(node);
   for (const child of node.children || []) elements(child, out);
   return out;
+}
+
+function cardByTitle(node, title) {
+  return elements(node).find((n) => n.props && n.props.className === 'dshm_card'
+    && elements(n).some((c) => c.props && c.props.className === 'dshm_cardTitle' && texts(c).includes(title)));
 }
 
 /* ── 沙箱与可控环境 ──────────────────────────────────────────────────── */
@@ -382,7 +387,7 @@ function createEnv(options = {}) {
       if (match) return styles.find((tag) => tag.dataset.pluginCss === match[1]) || null;
       // 侧栏底部那颗图标靠这个标记认设置那一行（见源码里的 FOOTER_ANCHOR）。
       if (selector === '[data-slot="settings.launcher"]') return sidebar ? sidebar.outlet : null;
-      // 电脑图标靠手机图标的记号定位；两颗都挂进那只带记号的方框。
+      // 手机图标挂进那只带记号的方框。
       if (selector === '[data-dshm-mobile-web]') {
         return created.find((node) => node.attrs['data-dshm-mobile-web'] !== undefined && node.parentElement !== null) || null;
       }
@@ -392,7 +397,7 @@ function createEnv(options = {}) {
       return null;
     },
     querySelectorAll(selector) {
-      const mark = /^\[(data-dshm-mobile-web|data-dshm-remote-web|data-dshm-footer-group)\]$/.exec(selector);
+      const mark = /^\[(data-dshm-mobile-web|data-dshm-footer-group)\]$/.exec(selector);
       if (!mark) return [];
       return created.filter((node) => node.attrs[mark[1]] !== undefined && node.parentElement !== null);
     },
@@ -599,7 +604,7 @@ function createEnv(options = {}) {
       for (const cleanup of owned.splice(0).reverse()) cleanup();
     };
     plugin.apply(ctx);
-    assert.equal(registrations.length, 3, 'apply 注册设置那一项与侧边栏两颗图标');
+    assert.equal(registrations.length, 2, 'apply 注册设置那一项与侧边栏那颗图标');
     return plugin;
   }
 
@@ -622,15 +627,6 @@ function createEnv(options = {}) {
   }
 
   /** 渲染「设置 → 移动端」那张薄卡；`preset` 按 useState 顺序（0 url / 1 scope / 2 access / 3 failure）。 */
-  /** 渲染侧边栏那颗电脑图标；preset 顺序同 renderFooter 的来源读数。 */
-  function renderRemoteFooter(preset, props = {}) {
-    const registration = registrations.find((entry) => entry.pathname === 'sidebar.footer.action' && entry.id === 'remote-web');
-    assert.ok(registration, '没有注册电脑图标');
-    const { t, tf } = registration.inject();
-    hooks.begin(preset);
-    return registration.component({ wide: true, ...props, t, tf });
-  }
-
   function renderSettings(preset) {
     const registration = byPathname('settings.section');
     const { t } = registration.inject();
@@ -646,7 +642,6 @@ function createEnv(options = {}) {
     get ctx() { return currentContext; },
     dispose: () => disposeProvider(),
     renderFooter,
-    renderRemoteFooter,
     renderSettings,
     byPathname,
     registrations,
@@ -1085,12 +1080,12 @@ function findByClass(node, wanted) {
   return null;
 }
 
-test('三个入口都注册着：设置里那一项与侧边栏那两颗图标', () => {
+test('两个入口都注册着：设置里那一项与侧边栏那颗图标', () => {
   const env = materialize();
-  assert.equal(env.registrations.length, 3, 'apply 注册设置项与侧边栏两颗图标');
+  assert.equal(env.registrations.length, 2, 'apply 注册设置项与侧边栏那颗图标');
   assert.equal(env.byPathname('settings.section').id, 'mobile');
   const icons = env.registrations.filter((entry) => entry.pathname === 'sidebar.footer.action');
-  assert.deepEqual(icons.map((entry) => entry.id), ['mobile-web', 'remote-web'], '手机图标在前、电脑图标在后');
+  assert.deepEqual(icons.map((entry) => entry.id), ['mobile-web'], '侧边栏只留一颗状态入口');
 });
 
 test('字典覆盖两张界面，中英一一对应', () => {
@@ -1120,10 +1115,10 @@ test('字典覆盖两张界面，中英一一对应', () => {
     'diagSummaryLoadMissing', 'diagSummaryNoError', 'diagSummaryOpenFailed', 'diagSummaryRestored', 'diagSummaryUnreachable', 'diagTitleLoad', 'diagTitleOpen', 'directAuto',
     'directCloudflared', 'directFrpc', 'directHint', 'directIpv4', 'directIpv6', 'directPreferred',
     'directTcp', 'footerAgoDays', 'footerAgoHours', 'footerAgoMinutes', 'footerAgoNow',
-    'footerDeviceCount', 'footerDeviceSeen', 'footerLoadMissing', 'footerNoDevice', 'footerOpen', 'footerPending', 'footerRemoteOpen', 'footerSidecarBad',
+    'footerDeviceCount', 'footerDeviceSeen', 'footerLoadMissing', 'footerNoDevice', 'footerOpen', 'footerPending', 'footerSidecarBad',
     'footerTunnelBad', 'frpDisable', 'frpFailed', 'frpHint', 'frpLoad', 'frpLoaded', 'frpPlaceholder',
-    'frpSaved', 'frpStart', 'frpStop', 'frpTitle', 'frpUnavailable', 'heading', 'iconComputer', 'iconHidden',
-    'iconKeepOne', 'iconPhone', 'iconSaveFailed', 'iconShown', 'iconsHint', 'iconsTitle', 'includeDirect', 'includeIpv6',
+    'frpSaved', 'frpStart', 'frpStop', 'frpTitle', 'frpUnavailable', 'heading', 'iconHidden',
+    'iconPhone', 'iconSaveFailed', 'iconShown', 'iconsHint', 'iconsTitle', 'includeDirect', 'includeIpv6',
     'includeLan', 'includeNone', 'includeRelay', 'includeTcp', 'loadFailed', 'nav',
     'netGroupDirect', 'netGroupLan', 'netGroupRelay', 'netIngress', 'netIngressAuto', 'netLanEnabled', 'netLanPortFixed',
     'netPortLabel', 'netRelayLabel', 'netRunning', 'netSave', 'netSaveFailed', 'netSaved', 'netStopped', 'netTitle',
@@ -1131,8 +1126,14 @@ test('字典覆盖两张界面，中英一一对应', () => {
     'p2pFailed', 'p2pHint', 'p2pNoCandidates', 'p2pPath', 'p2pPathDirect', 'p2pPathFailed', 'p2pPathPunching', 'p2pPathUnknown',
     'p2pPathWaiting', 'p2pPublicKey', 'p2pPunching', 'p2pReady', 'p2pStateLabel', 'p2pTitle', 'p2pUnavailable', 'p2pWaiting',
     'pairAllowHint', 'pairFailed', 'pairHint', 'pairPaired', 'pairRefresh', 'pairTitle', 'pairWaiting', 'panelMissing',
-    'pluginPageMissing', 'pluginPages', 'pluginPagesEmpty', 'pluginPagesHint', 'remoteConsoleTitle', 'remoteControl', 'remoteHint',
-    'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle', 'tailcatAddress', 'tailcatDisable',
+    'pluginPageMissing', 'pluginPages', 'pluginPagesEmpty', 'pluginPagesHint', 'rcAdd', 'rcAddOk', 'rcAdding', 'rcAttached', 'rcAuthorized', 'rcAuthorizedEmpty', 'rcBadUrl',
+    'rcChannelAuto', 'rcChannelCloudflare', 'rcChannelDirect', 'rcChannelIpv6', 'rcChannelLan', 'rcChannelP2p',
+    'rcChannelRelay', 'rcChannelTailcat', 'rcChannelTcp', 'rcDevices', 'rcDone', 'rcEmpty', 'rcExpiredHint', 'rcExpiringSoon', 'rcFailed', 'rcInbound', 'rcInvite', 'rcInvitePlaceholder', 'rcMint',
+    'rcMintFailed', 'rcMintHint', 'rcMinted', 'rcMinting', 'rcOpen', 'rcOpening', 'rcOutbound', 'rcOutboundHint', 'rcRemaining',
+    'rcRemove', 'rcRemoveConfirm', 'rcRenew', 'rcRevoke', 'rcRevokeConfirm', 'rcSameNameHint',
+    'rcStateConnected', 'rcStateConnecting', 'rcStateExpired', 'rcStateIdle', 'rcStateOffline', 'rcStateRevoked',
+    'rcStop', 'rcTitle', 'remoteControl', 'remoteHint',
+    'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle', 'statusFrameless', 'statusLoading', 'statusTitle', 'tailcatAddress', 'tailcatDisable',
     'tailcatDisabled', 'tailcatEnable', 'tailcatError', 'tailcatHint', 'tailcatNoAddress', 'tailcatNoClients', 'tailcatPaired', 'tailcatReady',
     'tailcatRevoke', 'tailcatStarting', 'tailcatStateLabel', 'tailcatTitle', 'tailcatUnavailable',
   ]);
@@ -1239,6 +1240,101 @@ test('设置项：设备卡列出已配对手机，解绑直接调宿主', async
   assert.match(texts(env.renderSettings()).join(' '), /还没有配对过手机/);
 });
 
+test('设置项：远程控制——控制别人与被控制分两组，开关也在卡里', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      const u = String(url);
+      const body = init.body ? JSON.parse(init.body) : null;
+      if (u.includes('/remote-computers/invite')) {
+        posts.push(['invite', body]);
+        return { ok: true, status: 200, json: async () => ({ ok: true, invite: 'dshcomputer://v1?data=abc', expiresAt: 9e12 }) };
+      }
+      if (u.includes('/remote-computers/add')) {
+        posts.push(['add', body]);
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (u.includes('/remote-computers/mode')) {
+        posts.push(['mode', body]);
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (u.includes('/remote-computers')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            serverNow: 1,
+            devices: [{
+              id: 'r1', name: '客厅电脑', instanceId: 'i1', mode: 'auto', channel: 'relay',
+              url: 'http://127.0.0.1:3080', latencyMs: 12, state: 'connected', expiresAt: 9e12,
+              attached: true, routes: [{ channel: 'relay' }, { channel: 'lan' }],
+            }],
+            authorizedComputers: [
+              { deviceId: 'd9', name: '旧手机', platform: 'android', lastSeenAt: 1, createdAt: 1 },
+              { deviceId: 'd10', name: '旧手机', platform: 'android', lastSeenAt: 2, createdAt: 2 },
+            ],
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus() };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  env.renderSettings();
+  const text = texts(env.renderSettings()).join(' ');
+  assert.match(text, /控制别人/);
+  assert.match(text, /被别的设备控制/);
+  assert.match(text, /手机用上面的配对码连接/, '要说清手机端也归这颗开关管');
+  assert.match(text, /远程控制/, '设置页要有「远程控制」卡');
+  const switchRow = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_chkRow'
+    && JSON.stringify(n.children || []).includes('"远程控制"'));
+  assert.ok(switchRow, '远程控制开关要挪进这张卡');
+  assert.match(text, /已绑定的电脑/);
+  assert.match(text, /客厅电脑/, '已绑定的电脑要列出来');
+  assert.match(text, /可控制本机的电脑/);
+  assert.match(text, /旧手机/, '授权过本机的电脑要列出来');
+  assert.match(text, /同名是不同设备的授权/, '重名授权要提醒删错会断线');
+  assert.match(text, /窗口已打开/, '桌面窗口连着时要标出来');
+  assert.match(text, /自建中转/, '要显示当前实际通道');
+  const route = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_headSelect');
+  assert.ok(route, '有多条线路时要能切档位');
+  assert.deepEqual(route.children.map((option) => option.props.value), ['auto', 'relay', 'lan']);
+  await route.props.onChange({ target: { value: 'lan' } });
+  await settle();
+  await env.hooks.flush();
+  assert.deepEqual(posts[0], ['mode', { id: 'r1', mode: 'lan' }]);
+
+  const mint = elements(env.renderSettings()).find((n) => n.props && String(n.props.className).includes('dshm_btn')
+    && texts(n).includes('生成绑定信息'));
+  assert.ok(mint, '要有「生成绑定信息」按钮');
+  await mint.props.onClick();
+  await settle();
+  await env.hooks.flush();
+  assert.deepEqual(posts.slice(1), [['invite', {}]]);
+  const minted = elements(env.renderSettings()).find((n) => n.props && n.props.readOnly === true
+    && JSON.stringify(n.props.value || '') === JSON.stringify('dshcomputer://v1?data=abc'));
+  assert.ok(minted, '生成的绑定信息要放进只读框，不要塞进粘贴框');
+  const copyButton = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn'
+    && texts(n).includes('复制'));
+  assert.ok(copyButton, '只读框旁边要有复制按钮');
+
+  const add = elements(env.renderSettings()).find((n) => n.props && String(n.props.className).includes('dshm_btn')
+    && texts(n).includes('添加电脑'));
+  assert.ok(add, '要有「添加电脑」按钮');
+  const invite = elements(env.renderSettings()).find((n) => n.props && n.props.rows === 3 && n.props.readOnly !== true);
+  await invite.props.onChange({ target: { value: 'dshcomputer://v1?data=abc' } });
+  const ready = elements(env.renderSettings()).find((n) => n.props && String(n.props.className).includes('dshm_btn')
+    && texts(n).includes('添加电脑'));
+  assert.equal(ready.props.disabled, false, '填了绑定信息后「添加电脑」可点');
+  await ready.props.onClick();
+  await settle();
+  await env.hooks.flush();
+  assert.deepEqual(posts[2], ['add', { invite: 'dshcomputer://v1?data=abc' }]);
+});
+
 test('设置项：网络卡保存只发改动过的字段', async () => {
   const posts = [];
   const env = materialize({
@@ -1257,7 +1353,8 @@ test('设置项：网络卡保存只发改动过的字段', async () => {
   assert.ok(port, '网络卡要有局域网端口输入框');
   await port.props.onChange({ target: { value: '46000' } });
   await settle();
-  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
+  const save = elements(cardByTitle(env.renderSettings(), '网络'))
+    .find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
   assert.ok(save, '网络卡要有保存按钮');
   await save.props.onClick();
   await settle();
@@ -1302,8 +1399,8 @@ test('设置项：直连地址保存只发改动过的字段', async () => {
   assert.ok(manual, '直连地址分组要回填宿主给的地址');
   await manual.props.onChange({ target: { value: 'http://1.2.3.5:3080/' } });
   await settle();
-  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
-    && JSON.stringify(n.children || []).includes('"保存"'));
+  const save = elements(cardByTitle(env.renderSettings(), '网络'))
+    .find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
   assert.ok(save, '网络卡要有保存按钮');
   await save.props.onClick();
   await settle();
@@ -1362,8 +1459,8 @@ test('设置项：注册密钥随中转地址卡一起保存', async () => {
   assert.ok(secret, '中转分组要有注册密钥输入框');
   await secret.props.onChange({ target: { value: 's3cret' } });
   await settle();
-  const save = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary'
-    && JSON.stringify(n.children || []).includes('"保存"'));
+  const save = elements(cardByTitle(env.renderSettings(), '网络'))
+    .find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
   assert.ok(save, '网络卡要有保存按钮');
   await save.props.onClick();
   await settle();
@@ -1598,7 +1695,7 @@ test('设置项：点对点与直连隧道各有卡片和开关', async () => {
   assert.deepEqual(posts.find((entry) => entry.url === 'api/relay/tailcat/revoke').body, { client: 'PUBKEY1234567890abcdef' });
 });
 
-test('设置项：配对码旁边还有允许配对与远程控制两颗开关', async () => {
+test('设置项：配对卡只剩允许配对，远程控制开关在「远程控制」卡', async () => {
   const posts = [];
   const env = materialize({
     fetch: async (url, init = {}) => {
@@ -1612,9 +1709,16 @@ test('设置项：配对码旁边还有允许配对与远程控制两颗开关',
   env.renderSettings();
   await env.hooks.flush();
   await settle();
-  const row = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_chkRow'
+  const pairingCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).includes('配对手机'));
+  assert.ok(pairingCard, '要有配对卡');
+  assert.ok(!JSON.stringify(pairingCard).includes('"远程控制"'), '配对卡里不该再有远程控制开关');
+  const remoteCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).includes('控制别人'));
+  assert.ok(remoteCard, '要有「远程控制」卡');
+  const row = elements(remoteCard).find((n) => n.props && n.props.className === 'dshm_chkRow'
     && JSON.stringify(n.children || []).includes('"远程控制"'));
-  assert.ok(row, '配对码旁边要有远程控制开关');
+  assert.ok(row, '「远程控制」卡里要有远程控制开关');
   const box = row.children.find((child) => child && child.props && child.props.type === 'checkbox');
   await box.props.onChange({ target: { type: 'checkbox', checked: false } });
   await settle();
@@ -1712,13 +1816,6 @@ function footerDomNode(sidebar) {
   return [...group.children].find((node) => node.attrs[FOOTER_MARK] !== undefined);
 }
 
-/** 方框里那颗电脑图标（没有返回 undefined）。 */
-function remoteDomNode(sidebar) {
-  const group = footerGroupNode(sidebar);
-  if (!group) return undefined;
-  return [...group.children].find((node) => node.attrs['data-dshm-remote-web'] !== undefined);
-}
-
 test('设置项：FRP 卡载入当前配置、保存并启动', async () => {
   const posts = [];
   const env = materialize({
@@ -1811,7 +1908,7 @@ test('图标注册信息：槽名走 sidebar.footer.action、id 是自己的、�
   assert.equal(registration.id, 'mobile-web');
   assert.equal(typeof registration.order, 'number');
   assert.equal(registration.locale, NS);
-  assert.equal(registration.label(), '打开移动端插件配置网页');
+  assert.equal(registration.label(), '查看远程控制状态');
   assert.equal(typeof registration.component, 'function');
 });
 
@@ -1857,61 +1954,13 @@ test('展开态：图标插进设置那一行、紧跟头像出口，不遮住�
   assert.equal(node.attrs.href, readyStatus().panelUrl);
   assert.equal(node.attrs.target, '_blank');
   assert.equal(node.attrs['aria-disabled'], 'false');
-  assert.equal(node.attrs['aria-label'], '打开移动端插件配置网页');
+  assert.equal(node.attrs['aria-label'], '查看远程控制状态');
 
   // 展开态下它不该同时在自己那一行里画第二颗。
   assert.equal(env.renderFooter(), null);
 });
 
-test('电脑图标插在设置那一行、手机图标右边，显示器图形与文案到位', async () => {
-  const sidebar = fakeSidebarRow();
-  const env = materialize({
-    sidebar,
-    fetch: async (url) => ({
-      ok: true,
-      status: 200,
-      json: async () => (String(url).endsWith('/status') ? readyStatus() : { ok: true }),
-    }),
-  });
-  env.renderFooter();
-  await env.hooks.flush();
-  env.renderRemoteFooter();
-  await env.hooks.flush();
-  env.renderRemoteFooter();
-  await env.hooks.flush();
 
-  const phone = footerDomNode(sidebar);
-  const remote = remoteDomNode(sidebar);
-  assert.ok(remote, '电脑图标必须插进设置那一行');
-  assert.equal(remote.previousSibling, phone, '紧跟手机图标右边');
-  // 两颗合在同一只方框里：盒子紧跟出口，手机第一颗、电脑第二颗，只有一个盒子。
-  const groups = [...sidebar.row.children].filter((node) => node.attrs['data-dshm-footer-group'] !== undefined);
-  assert.equal(groups.length, 1, '两颗图标共用一只方框，不叠出第二个');
-  assert.equal(groups[0].children.length, 2);
-  assert.equal(remote.tag, 'a');
-  assert.equal(remote.children[0].tag, 'svg');
-  assert.equal(remote.children[0].children.length, 3, '显示器图形：屏幕 + 底座 + 中柱');
-  assert.match(remote.children[0].children[0].attrs.d, /^M4\.5 3\.5h15/);
-  assert.equal(remote.attrs['aria-label'], '打开远程电脑');
-  assert.equal(remote.attrs.href, readyStatus().panelUrl);
-  assert.equal(remote.attrs.target, '_blank');
-  // 展开态下电脑图标不该同时在自己那一行里画第二颗。
-  assert.equal(env.renderRemoteFooter(), null);
-});
-
-test('两颗渲染顺序颠倒时，方框里仍是手机在左、电脑在右', async () => {
-  const sidebar = fakeSidebarRow();
-  const env = materialize({ sidebar });
-  env.renderRemoteFooter();
-  await env.hooks.flush();
-  env.renderFooter();
-  await env.hooks.flush();
-  const group = footerGroupNode(sidebar);
-  assert.ok(group, '两颗共用一只方框');
-  assert.equal(group.children.length, 2);
-  assert.equal(group.children[0], footerDomNode(sidebar), '第一颗是手机');
-  assert.equal(group.children[1], remoteDomNode(sidebar), '第二颗是电脑');
-});
 
 test('方框样式在：细边框圈一组，进组后两颗的间距收紧', () => {
   assert.match(SOURCE, /\.dshm_footerGroup\{[^}]*display:inline-flex[^}]*gap:2px[^}]*border:1px solid var\(--dsw-alias-settings-card-stroke\)/, '带边框的容器与 2px 间隙要在');
@@ -1995,8 +2044,8 @@ test('宿主没给地址：不挂死链，但点它补读地址再嵌控制台�
   await node.onclick({ preventDefault() {} });
   await settle(12);
   assert.equal(env.openedWindows.length, 0, '补读地址之后弹这一窗，不是再开一个浏览器窗口');
-  assert.equal(consoleFrame(env).attrs.src, consolePageOf(), '补读拿到地址后就嵌控制台');
-  assert.notEqual(texts(diagnosisNode(env)).join(''), '', '控制台那一窗要有标题与说明');
+  assert.equal(consoleFrame(env).attrs.src, statusPageOf(), '补读拿到地址后就嵌状态页');
+  assert.notEqual(texts(diagnosisNode(env)).join(''), '', '状态那一窗要有标题与说明');
 });
 
 test('宿主那一半没装载（404）：标题说清该怎么处理，不甩一句 HTTP 404', async () => {
@@ -2064,7 +2113,7 @@ test('切语言之后标题跟着换（插进那一行的按钮不吃旧文案�
   env.renderFooter();
   await env.hooks.flush();
   const node = footerDomNode(sidebar);
-  assert.equal(node.attrs['aria-label'], '打开移动端插件配置网页');
+  assert.equal(node.attrs['aria-label'], '查看远程控制状态');
 
   const dict = env.dictionaries.get(NS);
   dict.zh.footerOpen = '打开手机网页';
@@ -2135,7 +2184,7 @@ test('悬停标题说现场：几台设备、多久没连过', async () => {
   env.renderFooter();
   await env.hooks.flush();
   const node = footerDomNode(sidebar);
-  assert.equal(node.attrs.title, '2 台设备 · 3 分钟前连过 · 打开移动端插件配置网页');
+  assert.equal(node.attrs.title, '2 台设备 · 3 分钟前连过 · 查看远程控制状态');
   // 正常态不许带告警记号：一格红了，人就会把每次连不上都当成插件坏了。
   assert.equal(node.attrs[FOOTER_ALERT], undefined);
   assert.equal(node.attrs['data-dshm-warn'], undefined);
@@ -2237,12 +2286,12 @@ test('老宿主没带设备那一格：标题退回原来那句，不编一个�
   await env.hooks.flush();
   env.renderFooter();
   await env.hooks.flush();
-  assert.equal(footerDomNode(sidebar).attrs.title, '打开移动端插件配置网页');
+  assert.equal(footerDomNode(sidebar).attrs.title, '查看远程控制状态');
 });
 
-/* ── 5b. 点下去做什么：直接就是控制台那一屏（2026-11-13 用户改的）─────────
- * 从「两层入口」改成「一层」：点图标就地嵌 `/api/relay/panel/console`，那一屏本身就是
- * 扫码 + 连接状态 + 已绑定设备。调试页没删，退到操作栏里的「报错调试」一颗次要按钮。
+/* ── 5b. 点下去做什么：直接就是状态那一屏（2026-12-06 用户改的）─────────
+ * 从「两层入口」改成「一层」：点图标就地嵌 `/api/relay/panel/status`，那一屏本身就是
+ * 连接状态 + 已绑定设备 + 连接地址，只读；配置全在 DSH 设置页。
  *
  * 改的理由有两条，都写进了 `lib/client.js` 那段注释：①那一层唯一的作用是让人多按一次；
  * ②那颗「进入控制台」以前是跳浏览器、用的是宿主报的 `panelUrl`，云服务器上它常常是
@@ -2260,9 +2309,9 @@ function consoleFrame(env) {
   return elements(dialog).find((node) => node.tag === 'iframe');
 }
 
-/** 控制台那一页：按页面自身的同源地址推（`panelPageUrlOf('console')` 就是这么算的）。 */
-function consolePageOf() {
-  return 'http://127.0.0.1:56495/api/relay/panel/console';
+/** 状态页：按页面自身的同源地址推（`panelPageUrlOf('status')` 就是这么算的）。 */
+function statusPageOf() {
+  return 'http://127.0.0.1:56495/api/relay/panel/status';
 }
 
 /** 面板地址带上打开时的主题（`?dsTheme=`，见 lib/client.js 的 themedPanelUrl）。 */
@@ -2295,7 +2344,7 @@ async function railIcon(env) {
   return env.renderFooter({}, { wide: false });
 }
 
-test('本机回环：点下去直接嵌控制台那一屏，不再有中间那层', async () => {
+test('本机回环：点下去直接嵌状态那一屏，不再有中间那层', async () => {
   const { env } = clickEnv({ panelScope: 'loopback' });
   const icon = await railIcon(env);
   let prevented = false;
@@ -2305,8 +2354,8 @@ test('本机回环：点下去直接嵌控制台那一屏，不再有中间那�
   assert.equal(env.openedWindows.length, 0, '不许跳走');
   const frame = consoleFrame(env);
   assert.ok(frame, '点下去就地嵌那一页');
-  assert.equal(frame.attrs.src, consolePageOf(), '嵌的是同源的控制台页');
-  assert.equal(frame.attrs.title, '移动端插件控制台');
+  assert.equal(frame.attrs.src, statusPageOf(), '嵌的是同源的状态页');
+  assert.equal(frame.attrs.title, '远程控制状态');
   // 中间那两块大按钮撤了：第一层就是页面本身。
   assert.equal(
     elements(diagnosisNode(env)).filter((node) => String(node.className || '').includes('dshm_choice')).length,
@@ -2315,27 +2364,6 @@ test('本机回环：点下去直接嵌控制台那一屏，不再有中间那�
   );
 });
 
-test('点电脑图标：本机回环直接嵌远程电脑页，不是控制台页', async () => {
-  const { env } = clickEnv({ panelScope: 'loopback' });
-  env.renderRemoteFooter({}, { wide: false });
-  await env.hooks.flush();
-  const icon = env.renderRemoteFooter({}, { wide: false });
-  assert.equal(icon.props['aria-label'], '打开远程电脑');
-  let prevented = false;
-  await icon.props.onClick({ preventDefault() { prevented = true; } });
-  await settle();
-  assert.equal(prevented, true, '点击先拦下来：这一下是弹窗');
-  assert.equal(env.openedWindows.length, 0, '不许跳走');
-  const frame = consoleFrame(env);
-  assert.ok(frame, '点下去就地嵌那一页');
-  assert.equal(frame.attrs.src, remotePageOf(), '嵌的是远程电脑独立页');
-  assert.equal(frame.attrs.title, '远程电脑');
-});
-
-/** 远程电脑独立页地址（同源推，`panelPageUrlOf('remote')` 就是这么算的）。 */
-function remotePageOf() {
-  return 'http://127.0.0.1:56495/api/relay/panel/remote';
-}
 
 /** 回执来自实际 iframe 窗口；别的窗口发同名消息不能解除加载态。 */
 function sendPanelState(env, frame, state, source = frame.contentWindow) {
@@ -2499,11 +2527,11 @@ test('页面发 open-browser：外壳开同源地址并收掉这一窗', async (
   sendPanelAction(env, 'open-browser');
   await settle();
   assert.equal(env.openedWindows.length, 1, '按了才开浏览器窗口');
-  assert.equal(env.openedWindows[0].location.href, themed(consolePageOf()), '开的是同源地址，并带上打开时的主题');
+  assert.equal(env.openedWindows[0].location.href, themed(statusPageOf()), '开的是同源地址，并带上打开时的主题');
   assert.equal(consoleFrame(env), undefined, '开出去就把这一窗收掉');
 });
 
-test('局域网与公网地址：都直接嵌控制台，不再开窗口也不弹确认', async () => {
+test('局域网与公网地址：都直接嵌状态页，不再开窗口也不弹确认', async () => {
   for (const panelScope of ['private', 'public']) {
     const { env } = clickEnv({ panelScope });
     const icon = await railIcon(env);
@@ -2511,7 +2539,7 @@ test('局域网与公网地址：都直接嵌控制台，不再开窗口也不�
     await settle();
     assert.equal(env.confirms.length, 0, `${panelScope} 不再弹确认`);
     assert.equal(env.openedWindows.length, 0, '只弹窗，不导航');
-    assert.equal(consoleFrame(env).attrs.src, consolePageOf());
+    assert.equal(consoleFrame(env).attrs.src, statusPageOf());
   }
 });
 
@@ -2527,8 +2555,8 @@ test('页面发 open-browser 开的是**同源**地址，不是宿主报的那�
   assert.equal(env.openedWindows.length, 1, '按了才开浏览器窗口');
   assert.equal(
     env.openedWindows[0].location.href,
-    themed(consolePageOf()),
-    '开的是同源推算出来的控制台地址，不是 panelUrl',
+    themed(statusPageOf()),
+    '开的是同源推算出来的状态页地址，不是 panelUrl',
   );
   assert.notEqual(env.openedWindows[0].location.href, readyStatus().panelUrl);
   assert.equal(consoleFrame(env), undefined, '开出去就把这一窗收掉');
@@ -3312,7 +3340,7 @@ test('聊天嵌入页：没有目标或服务没就位时安静跳过，不回�
   const noClient = createEnv({ services: { sessions: targetSessions() } });
   noClient.sandbox.__DSH_CHAT_EMBED_TARGET__ = { sessionId: 'orphan' };
   noClient.run();
-  assert.equal(noClient.registrations.length, 3);
+  assert.equal(noClient.registrations.length, 2);
 });
 
 test('需要重启 DSH 时：那颗入口变成提醒，点开弹说明窗；没改外壳时仍是正常入口', async () => {
@@ -3335,7 +3363,7 @@ test('需要重启 DSH 时：那颗入口变成提醒，点开弹说明窗；没
   assert.notEqual(node.attrs['data-dshm-restart-icon'], undefined, '图形换成循环箭头那一颗');
   assert.equal(node.attrs['href'], undefined, '提醒不是链接，点它不跳走');
   const group = footerGroupNode(sidebar);
-  assert.notEqual(group.attrs['data-dshm-restart'], undefined, '方框打上重启记号，旁边那颗电脑图标才被藏起');
+  assert.notEqual(group.attrs['data-dshm-restart'], undefined, '方框打上重启记号，正常入口那颗才被藏起');
 
   node.onclick({ preventDefault() {} });
   const body = env.sandbox.document.body;

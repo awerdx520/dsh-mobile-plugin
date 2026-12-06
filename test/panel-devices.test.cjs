@@ -370,5 +370,5 @@ test('老宿主没有 ?history=1 分支时，不许把活设备当成历史摆�
     /<Badge variant="secondary" size="xs">\s*\{t\('panel\.devices\.historyCount', \{ count: revokedCount \}\)\}/,
     '历史折叠行的台数徽标取 revokedCount',
   );
-  assert.match(devices, /\{revokedCount > 0 \? \(/, '有历史记录才画「清空历史」按钮');
+  assert.match(devices, /revokedCount > 0 \? \(/, '有历史记录才画「清空历史」按钮');
 });

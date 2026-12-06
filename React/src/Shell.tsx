@@ -16,7 +16,6 @@
 // 2026-12-06：撤掉右侧「赞助·合作」刘海入口（用户要求），外壳不再挂任何赞助或合作推广。
 import { useEffect } from 'react'
 
-import { AiDiagnosisFab } from './components/AiDiagnosisFab.tsx'
 import { t } from './lib/i18n/index.ts'
 import { usePanelLanguage } from './lib/i18n/use-language.ts'
 import { watchEmbedVisibility } from './lib/embed-visibility.ts'
@@ -54,10 +53,8 @@ export function Shell() {
   return (
     <>
       <Root />
-      {/* 全局 AI 问诊入口：引导页和主页共用这一层，所以两页都在（2026-11-24 用户要求）。 */}
-      <AiDiagnosisFab />
       {/* Star 那颗 2026-11-17 挪进了顶栏左侧（Console 的 header 里），
-          不再由外壳全局悬浮挂载；语言与日夜也由各页顶栏自己挂。
+          AI 问诊 2026-12-06 也从左下角悬浮改进了各页顶栏；语言与日夜由各页顶栏自己挂。
           赞助与合作入口 2026-12-06 已撤，外壳不再挂任何推广。 */}
     </>
   )

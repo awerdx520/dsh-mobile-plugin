@@ -70,3 +70,13 @@
 .hvscroll:hover::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.5);
 }
+
+/* 只读状态页：一屏放得下就不该多出一根灰条；真放不下时滚动照旧可用，只是不画滚动条。 */
+html.dshm-quiet-scroll,
+html.dshm-quiet-scroll body {
+  scrollbar-width: none;
+}
+html.dshm-quiet-scroll::-webkit-scrollbar,
+html.dshm-quiet-scroll body::-webkit-scrollbar {
+  display: none;
+}

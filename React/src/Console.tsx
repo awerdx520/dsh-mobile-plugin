@@ -45,6 +45,7 @@ import { ConnectionCard } from './components/ConnectionCard.tsx'
 import { LanguageMenu } from './components/LanguageMenu.tsx'
 import { NetworkPanel } from './components/NetworkPanel.tsx'
 import { PanelWindowActions } from './components/PanelWindowActions.tsx'
+import { AiDiagnosisButton } from './components/AiDiagnosisButton.tsx'
 import { ConsoleThemeToggle } from './components/ThemeToggle.tsx'
 import { DevicesCard } from './components/DevicesCard.tsx'
 import { FloatingActions } from './components/FloatingActions.tsx'
@@ -432,6 +433,7 @@ export function Console() {
           {/* 2026-11-17 用户要求：语言与日夜排在顶栏最右，成整齐一排。语言是「这一页怎么显示」；
               昼夜拧的是这一窗的主题（默认跟随 DSH，按下之后改手动，见 `lib/shell-theme.ts`）。
               2026-11-26 用户要求：原先这排的重启 / 检查更新 / 收件箱三颗撤掉，功能逻辑不动。 */}
+          <AiDiagnosisButton />
           <LanguageMenu />
           <ConsoleThemeToggle />
           {/* 2026-11-29 用户要求：语音输入单独一页，从顶栏这颗文字按钮进，不再挤在首页卡片里。 */}

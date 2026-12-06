@@ -42,6 +42,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LanguageMenu } from './components/LanguageMenu.tsx'
 import { PanelWindowActions } from './components/PanelWindowActions.tsx'
 import { PortConflictDialog, portConflictReason } from './components/PortConflictDialog.tsx'
+import { AiDiagnosisButton } from './components/AiDiagnosisButton.tsx'
 import { ConsoleThemeToggle } from './components/ThemeToggle.tsx'
 import { connectionFeedbackFacts } from './lib/feedback-diagnostics.ts'
 import { DownloadChannelsGrid } from './components/DownloadAppButton.tsx'
@@ -538,6 +539,7 @@ export function Onboarding({ onDone }: Props) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 pt-6 pb-24">
       <div className="flex w-full max-w-4xl flex-wrap items-center justify-end gap-1">
+        <AiDiagnosisButton />
         <LanguageMenu />
         <ConsoleThemeToggle />
         <PanelWindowActions />

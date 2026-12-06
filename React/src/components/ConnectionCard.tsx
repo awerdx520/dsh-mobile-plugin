@@ -44,6 +44,13 @@ type Props = {
   onManageCloudflare: () => void
   /** 上次重启 sidecar 的失败原因；并入「旁挂进程」那行显示，不单独铺一块告警。 */
   restartError: string | null
+  /**
+   * 只读：侧边栏图标点开的「状态」页用（见 `Status.tsx`）。
+   *
+   * 只藏动作按钮，事实行一条不少 —— 端口那行的齿轮、直连隧道 / P2P / Cloudflare 的
+   * 「管理」、FRP 的「停止」都会改配置，配置已经全搬到 DSH 设置页，这里不该再出现。
+   */
+  readOnly?: boolean
 }
 
 /** 隧道此刻的状态 → 一行字的键。老宿主没有这一格时整行不画（见下面 `status.tailcat`）。 */
@@ -145,7 +152,7 @@ function cloudflareTone(cf: CloudflareStatus | null): Tone {
  * 按钮顶下去，而左边的「配对与二维码」里本来就有同一个值 —— 两处摆同一个东西只是多一处
  * 会看错的地方。
  */
-export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, onOpenPortSettings, version, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError }: Props) {
+export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, onOpenPortSettings, version, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError, readOnly = false }: Props) {
   const tunnel = status.tunnel
   const tailcat = status.tailcat ?? null
   const p2p = status.p2p ?? null
@@ -197,16 +204,18 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
                 <span className="ml-2 font-sans text-xs text-foreground-muted">{t('panel.pairing.portFallback')}</span>
               ) : null}
             </span>
-            <Button
-              variant="ghost"
-              size="icon-md"
-              aria-label={t('panel.pairing.portSettingsTitle')}
-              title={t('panel.pairing.portSettingsTitle')}
-              disabled={Boolean(busy)}
-              onClick={onOpenPortSettings}
-            >
-              <SettingsIcon />
-            </Button>
+            {readOnly ? null : (
+              <Button
+                variant="ghost"
+                size="icon-md"
+                aria-label={t('panel.pairing.portSettingsTitle')}
+                title={t('panel.pairing.portSettingsTitle')}
+                disabled={Boolean(busy)}
+                onClick={onOpenPortSettings}
+              >
+                <SettingsIcon />
+              </Button>
+            )}
           </span>
         </InfoRow>
         <InfoRow
@@ -232,9 +241,11 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
           >
             <span className="inline-flex flex-wrap items-center justify-end gap-x-2">
               <ToneValue tone={tailcatTone(tailcat)} text={t(tailcatTextKey(tailcat))} />
-              <Button variant="ghost" size="sm" onClick={onManageTailcat}>
-                {t('panel.tailcat.manage')}
-              </Button>
+              {readOnly ? null : (
+                <Button variant="ghost" size="sm" onClick={onManageTailcat}>
+                  {t('panel.tailcat.manage')}
+                </Button>
+              )}
             </span>
           </InfoRow>
         ) : null}
@@ -248,9 +259,11 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
           >
             <span className="inline-flex flex-wrap items-center justify-end gap-x-2">
               <ToneValue tone={p2pTone(p2p)} text={t(p2pTextKey(p2p))} />
-              <Button variant="ghost" size="sm" onClick={onManageP2P}>
-                {t('panel.p2p.manage')}
-              </Button>
+              {readOnly ? null : (
+                <Button variant="ghost" size="sm" onClick={onManageP2P}>
+                  {t('panel.p2p.manage')}
+                </Button>
+              )}
             </span>
           </InfoRow>
         ) : null}
@@ -265,7 +278,7 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
           >
             <span className="inline-flex flex-wrap items-center justify-end gap-x-2">
               <ToneValue tone={frpTone} text={frpText} />
-              {frp && (frp.enabled || frp.running || frp.starting || frp.retrying || (frp.enabled === undefined && frp.configPresent)) ? (
+              {!readOnly && frp && (frp.enabled || frp.running || frp.starting || frp.retrying || (frp.enabled === undefined && frp.configPresent)) ? (
                 <Button variant="ghost" size="sm" disabled={busy !== ''} onClick={onStopFrp}>{t('panel.frp.stop')}</Button>
               ) : null}
             </span>
@@ -281,9 +294,11 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
           <span className="inline-flex flex-wrap items-center justify-end gap-x-2">
             <ToneValue tone={cloudflareTone(cloudflare)} text={t(cloudflareTextKey(cloudflare))}
               {...(cloudflare?.waitingForPort && status.lan?.error ? { detail: apiMessageText(status.lan.error) } : {})} />
-            <Button variant="ghost" size="sm" onClick={onManageCloudflare}>
-              {t('panel.tailcat.manage')}
-            </Button>
+            {readOnly ? null : (
+              <Button variant="ghost" size="sm" onClick={onManageCloudflare}>
+                {t('panel.tailcat.manage')}
+              </Button>
+            )}
           </span>
         </InfoRow>
         <InfoRow

@@ -2,14 +2,14 @@
 // 2026-11-26 用户要求：弹窗标题与描述说清「点下去会发生什么」；工作区默认让宿主决定，不显选技术名。
 // 2026-11-26 用户要求：问诊胶囊改成白底黑字，原先的 bg-surface 在这块看着是透明的。
 /**
- * 面板全局悬浮的 AI 问诊入口：引导页和主页都在，点开选工作区 / 模型，一键发到当前电脑。
+ * 面板标题栏上的 AI 问诊入口：引导页、状态页与控制台都在，点开选工作区 / 模型，一键发到当前电脑。
  *
  * 只做「选落点 + 发第一句」。排查跑在用户自己的 DSH 里——那边读随插件装的知识库、用
  * dsh_feedback 跟反馈机器人来回。面板这里不复制诊断逻辑，发出去的只是一段开工引导，
  * 让对方 AI 先问清症状、再排查、最后按需反馈；知识库正文不塞进消息里，技能它自己会调。
  *
- * 挂在外壳 `Shell` 上（引导页 / 主页共用那一层），所以两页都在。贴左下角，避开右上角
- * 那组按钮。配色沿用现有 token，不新造视觉语言。
+ * 2026-12-06：原先贴在左下角的悬浮胶囊会压住卡片内容（用户反馈），改成各页顶栏里的
+ * 一颗按钮，跟着「语言 / 日夜 / 语音输入」那一排走。配色沿用现有 token，不新造视觉语言。
  */
 import { Button } from '@appica/ui-react/button'
 import {
@@ -52,7 +52,7 @@ function AskIcon() {
   )
 }
 
-export function AiDiagnosisFab() {
+export function AiDiagnosisButton() {
   const [open, setOpen] = useState(false)
   const [options, setOptions] = useState<Options | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -111,16 +111,17 @@ export function AiDiagnosisFab() {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         aria-label={t('panel.aiDiagnosis.label')}
         title={t('panel.aiDiagnosis.label')}
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 start-5 z-30 inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2.5 text-sm font-medium text-black shadow-lg transition-colors duration-200 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
       >
         <AskIcon />
         {t('panel.aiDiagnosis.label')}
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg" closeLabel={t('panel.aiDiagnosis.close')}>
           <DialogHeader>
@@ -137,7 +138,7 @@ export function AiDiagnosisFab() {
                 <label className="block text-sm">
                   <span className="mb-1 block text-foreground-strong">{t('panel.aiDiagnosis.workspace')}</span>
                   <select
-                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+                    className="w-full rounded-md border border-foreground/25 bg-background px-2 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     value={workspaceId}
                     onChange={(event) => setWorkspaceId(event.target.value)}
                   >
@@ -150,7 +151,7 @@ export function AiDiagnosisFab() {
                 <label className="block text-sm">
                   <span className="mb-1 block text-foreground-strong">{t('panel.aiDiagnosis.model')}</span>
                   <select
-                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+                    className="w-full rounded-md border border-foreground/25 bg-background px-2 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     value={selection}
                     onChange={(event) => setSelection(event.target.value)}
                   >

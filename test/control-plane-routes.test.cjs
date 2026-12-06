@@ -89,8 +89,10 @@ test('控制面路由清单完整（解析条数下限防正则失效）', () =>
     '/api/relay/panel/setup',
     '/api/relay/panel/settings',
     // 调试页 /api/relay/panel/debug 2026-11-17 删除，不再注册。
-    // 控制台那一窗：同一份 HTML，点手机图标进来的第一屏。
+    // 控制台那一窗：同一份 HTML，全是配置。
     '/api/relay/panel/console',
+    // 只读状态页：同一份 HTML，点手机图标进来的那一窗。
+    '/api/relay/panel/status',
     // 远程电脑独立页：同一份 HTML，点电脑图标进来的那一窗。
     '/api/relay/panel/remote',
     '/api/relay/onboarded',

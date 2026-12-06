@@ -65,6 +65,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': '清空中…',
     'panel.devices.historyClearDone': '已清空 {count} 条历史记录。',
     'panel.devices.historyClearFailed': '清空历史失败：{message}',
+    'panel.devices.boundTitle': '已绑定设备',
   },
   'zh-Hant': {
     'panel.devices.unknown': '未知裝置',
@@ -118,6 +119,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': '清空之中…',
     'panel.devices.historyClearDone': '已清空 {count} 條歷史記錄。',
     'panel.devices.historyClearFailed': '清空歷史失敗：{message}',
+    'panel.devices.boundTitle': '已綁定裝置',
   },
   en: {
     'panel.devices.unknown': 'Unknown device',
@@ -171,6 +173,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Clearing…',
     'panel.devices.historyClearDone': 'Cleared {count} history record(s).',
     'panel.devices.historyClearFailed': 'Could not clear history: {message}',
+    'panel.devices.boundTitle': 'Bound devices',
   },
   ja: {
     'panel.devices.unknown': '不明なデバイス',
@@ -224,6 +227,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': '削除中…',
     'panel.devices.historyClearDone': '{count} 件の履歴記録を削除しました。',
     'panel.devices.historyClearFailed': '履歴の削除に失敗しました：{message}',
+    'panel.devices.boundTitle': 'ペアリング済みの端末',
   },
   ko: {
     'panel.devices.unknown': '알 수 없는 기기',
@@ -277,6 +281,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': '지우는 중…',
     'panel.devices.historyClearDone': '기록 {count}건을 지웠습니다.',
     'panel.devices.historyClearFailed': '기록 지우기 실패: {message}',
+    'panel.devices.boundTitle': '연결된 기기',
   },
   de: {
     'panel.devices.unknown': 'Unbekanntes Gerät',
@@ -330,6 +335,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Wird gelöscht…',
     'panel.devices.historyClearDone': '{count} Verlaufseintrag/-einträge gelöscht.',
     'panel.devices.historyClearFailed': 'Verlauf konnte nicht gelöscht werden: {message}',
+    'panel.devices.boundTitle': 'Gebundene Geräte',
   },
   es: {
     'panel.devices.unknown': 'Dispositivo desconocido',
@@ -383,6 +389,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Borrando…',
     'panel.devices.historyClearDone': 'Se borraron {count} registros del historial.',
     'panel.devices.historyClearFailed': 'No se pudo borrar el historial: {message}',
+    'panel.devices.boundTitle': 'Dispositivos vinculados',
   },
   fr: {
     'panel.devices.unknown': 'Appareil inconnu',
@@ -436,6 +443,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Effacement…',
     'panel.devices.historyClearDone': '{count} enregistrement(s) d’historique effacé(s).',
     'panel.devices.historyClearFailed': 'Impossible d’effacer l’historique : {message}',
+    'panel.devices.boundTitle': 'Appareils appairés',
   },
   pt: {
     'panel.devices.unknown': 'Dispositivo desconhecido',
@@ -489,6 +497,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'A limpar…',
     'panel.devices.historyClearDone': '{count} registro(s) de histórico limpo(s).',
     'panel.devices.historyClearFailed': 'Não foi possível limpar o histórico: {message}',
+    'panel.devices.boundTitle': 'Dispositivos emparelhados',
   },
   ru: {
     'panel.devices.unknown': 'Неизвестное устройство',
@@ -542,6 +551,7 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Очистка…',
     'panel.devices.historyClearDone': 'Удалено записей истории: {count}.',
     'panel.devices.historyClearFailed': 'Не удалось очистить историю: {message}',
+    'panel.devices.boundTitle': 'Привязанные устройства',
   },
   tr: {
     'panel.devices.unknown': 'Bilinmeyen cihaz',
@@ -595,5 +605,6 @@ export const DEVICES: PanelMessages = {
     'panel.devices.historyClearing': 'Temizleniyor…',
     'panel.devices.historyClearDone': '{count} geçmiş kaydı temizlendi.',
     'panel.devices.historyClearFailed': 'Geçmiş temizlenemedi: {message}',
+    'panel.devices.boundTitle': 'Bağlı cihazlar',
   },
 }

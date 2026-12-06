@@ -46,7 +46,7 @@ import {
 } from '@appica/ui-react/alert-dialog'
 import { Badge } from '@appica/ui-react/badge'
 import { Button } from '@appica/ui-react/button'
-import { Card } from '@appica/ui-react/card'
+import { Card, CardHeader, CardTitle } from '@appica/ui-react/card'
 import { Spinner } from '@appica/ui-react/spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -168,6 +168,15 @@ type Props = {
    * 不在别处再画一份列表。空的时候照旧整块不渲染（见文件头「为什么整卡会消失」）。
    */
   bare?: boolean
+  /**
+   * 卡上那颗标题。控制台首页原先不写标题；「状态」页（`Status.tsx`）里与连接卡并排，
+   * 两块都得有名字，所以由调用方给。
+   */
+  title?: string
+  /**
+   * 只读：状态页用。藏掉解绑与清空历史两个动作，清单本身照常（台数、通道、最近连接）。
+   */
+  readOnly?: boolean
 }
 
 /** 解除绑定：断开链条的图标。 */
@@ -191,7 +200,7 @@ function UnlinkIcon() {
   )
 }
 
-export function DevicesCard({ busy, fill = false, bare = false }: Props) {
+export function DevicesCard({ busy, fill = false, bare = false, title, readOnly = false }: Props) {
   const notify = useNotify()
   const [list, setList] = useState<DeviceList | null>(null)
   /** 正在等确认的那台设备：null = 确认框关着。 */
@@ -382,16 +391,18 @@ export function DevicesCard({ busy, fill = false, bare = false }: Props) {
               </div>
 
               <div className="flex shrink-0 items-center gap-0.5">
-                <Button
-                  variant="ghost"
-                  size="icon-md"
-                  aria-label={t('panel.devices.unbind')}
-                  title={t('panel.devices.unbind')}
-                  disabled={busy !== ''}
-                  onClick={() => setPending(device)}
-                >
-                  <UnlinkIcon />
-                </Button>
+                {readOnly ? null : (
+                  <Button
+                    variant="ghost"
+                    size="icon-md"
+                    aria-label={t('panel.devices.unbind')}
+                    title={t('panel.devices.unbind')}
+                    disabled={busy !== ''}
+                    onClick={() => setPending(device)}
+                  >
+                    <UnlinkIcon />
+                  </Button>
+                )}
               </div>
             </div>
           )
@@ -429,7 +440,7 @@ export function DevicesCard({ busy, fill = false, bare = false }: Props) {
             <path d="m4.5 2.5 3.5 3.5-3.5 3.5" />
           </svg>
         </button>
-        {revokedCount > 0 ? (
+        {!readOnly && revokedCount > 0 ? (
           <Button
             variant="ghost"
             size="sm"
@@ -575,6 +586,11 @@ export function DevicesCard({ busy, fill = false, bare = false }: Props) {
   }
   return (
     <Card frame="solid" className={fill ? 'flex h-full min-h-0 flex-col' : undefined}>
+      {title ? (
+        <CardHeader className="flex-none">
+          <CardTitle className="text-base">{title}</CardTitle>
+        </CardHeader>
+      ) : null}
       {content}
     </Card>
   )
