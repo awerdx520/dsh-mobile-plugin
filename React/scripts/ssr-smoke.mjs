@@ -192,7 +192,7 @@ const cases = [
   // 「给个 Star」：一颗直跳 GitHub 的链接（不是弹窗），所以 href 本身就值得钉 ——
   // 相对地址在桌面壳里会变成 `dsh-app://`，壳只把 http(s) 交给系统浏览器，点了没反应。
   ['StarButton', h(Star.StarButton, {}), '给个 Star'],
-  ['StarButton（是绝对外链）', h(Star.StarButton, {}), 'href="https://github.com/WNLUO/dsh-mobile-plugin"'],
+  ['StarButton（是绝对外链）', h(Star.StarButton, {}), 'href="https://github.com/awerdx520/dsh-mobile-plugin"'],
   // 日夜按钮只留三档版这一份实现：SSR 里读不到手动覆盖，默认跟随、下一步给的是夜间，
   // 冒烟无障碍名；语言菜单的弹层走 portal，SSR 出来是空串，清单与打勾要真浏览器点开看。
   ['ConsoleThemeToggle', h(Toggle.ConsoleThemeToggle, {}), 'aria-label="切换到夜间模式"'],

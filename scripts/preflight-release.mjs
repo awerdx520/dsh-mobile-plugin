@@ -66,7 +66,7 @@ const REQUIRED_FILES = [
 /** 包内不该出现的东西：源码、测试、脚本、依赖树。 */
 const FORBIDDEN_PREFIXES = ['React/', 'test/', 'scripts/', 'node_modules/'];
 /** 用户提 issue 的地方：插件在 npm 上的公开仓库。 */
-const PUBLIC_REPO = 'WNLUO/dsh-mobile-plugin';
+const PUBLIC_REPO = 'awerdx520/dsh-mobile-plugin';
 
 const TOTAL = 9;
 

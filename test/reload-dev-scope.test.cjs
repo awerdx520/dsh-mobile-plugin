@@ -28,6 +28,8 @@ const vm = require('node:vm');
 
 const PLUGIN_ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(PLUGIN_ROOT, 'scripts', 'reload-dev.mjs');
+/** 包名以自身 manifest 为准：改名后 profile 的依赖键与安装目录都要跟着变。 */
+const PKG = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'package.json'), 'utf8')).name;
 
 /** 脚本是 ESM、且只在跑 `main()` 时才有副作用；读源码取常量比 import 它更稳。 */
 const source = fs.readFileSync(SCRIPT, 'utf8');
@@ -161,7 +163,7 @@ test('--only 只收包白名单里的路径：构建源码 / 测试 / 包外的�
   // 不在包白名单里的路径（这里是 React 构建源码）必须以非零退出，且把原因说出来。
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-reload-scope-'));
   const profile = path.join(home, 'profiles', 'desktop');
-  const target = path.join(profile, 'node_modules', 'dsh-mobile-plugin');
+  const target = path.join(profile, 'node_modules', PKG);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.cpSync(PLUGIN_ROOT, target, {
     recursive: true,
@@ -169,7 +171,7 @@ test('--only 只收包白名单里的路径：构建源码 / 测试 / 包外的�
   });
   fs.writeFileSync(
     path.join(profile, 'package.json'),
-    `${JSON.stringify({ name: 'dsh-profile-desktop', dependencies: { 'dsh-mobile-plugin': 'file:dsh-mobile-plugin-0.0.0.tgz' } }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'dsh-profile-desktop', dependencies: { [PKG]: `file:${PKG}-0.0.0.tgz` } }, null, 2)}\n`,
   );
 
   const runScript = extra => {
@@ -178,7 +180,9 @@ test('--only 只收包白名单里的路径：构建源码 / 测试 / 包外的�
         cwd: PLUGIN_ROOT,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, DSH_HOME: home },
+        // 清掉宿主环境里的 DSH_PROFILE：这里断言的是默认 profile（desktop）那条路，
+        // 否则在 Web 会话里跑测试会去临时 DSH_HOME 的 profiles/web 找安装。
+        env: { ...process.env, DSH_HOME: home, DSH_PROFILE: '' },
       });
       return { code: 0, out: stdout };
     } catch (error) {

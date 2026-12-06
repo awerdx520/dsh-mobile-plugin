@@ -97,23 +97,6 @@ test('PLUG-30 合约变更：FRP 改独立「导入」弹窗，保存即时启�
   assert.ok(!/<FrpImportDialog/.test(dialog), '父窗不再渲染解析式导入弹窗');
 });
 
-test('PLUG-29/30 子窗执行纯解析，INI 提示且不回填，JSON 保留到父保存', runtimeOptions, () => {
-  const imported = [];
-  const env = component('components/FrpImportDialog.tsx', 'FrpImportDialog', {
-    '../lib/frp-config.ts': { parseFrpConfig: () => ({ ok: true, field: 'tcp', value: 'example.com:22' }) },
-    '../lib/api.ts': { importFrp() { throw new Error('子窗不应访问宿主'); } },
-  });
-  const props = { open: true, onImport: (value) => imported.push(value), onOpenChange() {} };
-  let tree = env.render(props);
-  nodes(tree, 'Textarea')[0].props.onChange({ target: { value: '[common]\nserver_addr = example.com' } });
-  tree = env.render(props); button(tree, 'panel.frp.fill').props.onClick();
-  assert.equal(imported.length, 0);
-  assert.match(JSON.stringify(env.render(props)), /panel.frp.iniUnsupported/);
-  nodes(tree, 'Textarea')[0].props.onChange({ target: { value: '{"serverAddr":"example.com","proxies":[]}' } });
-  tree = env.render(props); button(tree, 'panel.frp.fill').props.onClick();
-  assert.match(imported[0].config, /^\{/);
-});
-
 async function consoleEnvironment(overrides = {}) {
   const calls = [];
   const api = {

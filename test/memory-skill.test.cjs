@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 记忆层（memory.js）、自建技能库（skill-store.js）、技能导入（skill-import.js）的单元测试。
+ * 记忆层（memory.js）与技能导入（skill-import.js）的单元测试。
  *
  * 每条断言对着一个真会出错的写法：
  *
@@ -21,7 +21,6 @@ const path = require('node:path');
 
 const memory = require('../lib/mobile/memory.js');
 const skillImport = require('../lib/mobile/skill-import.js');
-const skillStore = require('../lib/mobile/skill-store.js');
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mem-skill-'));
@@ -224,82 +223,4 @@ a
 
   const update = skillImport.importSkill({ markdown: sampleSkill() }, { personalNames: new Set(['demo-skill']) });
   assert.equal(update.draft.isUpdateOf, 'demo-skill');
-});
-
-// ── 技能库 ──────────────────────────────────────────────────────────────────
-
-function freshSkills() {
-  let n = 0;
-  let t = 1000;
-  const root = tmpDir();
-  const draftsFile = path.join(tmpDir(), 'drafts.json');
-  return skillStore.createSkillStore({
-    rootDir: root,
-    draftsFile,
-    clock: () => (t += 1),
-    ids: () => `draft-${(n += 1)}`,
-  });
-}
-
-test('skill-store：草稿五节齐全才收、脱敏后落盘、正文与附件读得回', () => {
-  const store = freshSkills();
-  const md = store.composeMarkdown({
-    name: 'order-coffee',
-    description: '用户要点咖啡时用。',
-    sections: {
-      入口: '从用户指定的咖啡 App 开始。',
-      步骤: '1. 给「王小明」下单 500 元的拿铁。',
-      容易出错的地方: '同名店价格不同。',
-      怎样算办成: '看到订单已提交。',
-      什么时候停下交给用户: '付款前停。',
-    },
-  });
-  const prepared = store.prepareDraft({
-    markdown: md,
-    literals: ['王小明', '500'],
-    files: [{ path: 'references/notes.md', content: 'hello' }],
-  });
-  assert.equal(prepared.ok, true);
-  assert.equal(prepared.draft.name, 'order-coffee');
-
-  const full = store.getDraft(prepared.draft.id);
-  assert.doesNotMatch(full.markdown, /王小明/);
-  assert.doesNotMatch(full.markdown, /500/);
-
-  const approved = store.approveDraft(prepared.draft.id);
-  assert.equal(approved.ok, true);
-  assert.equal(approved.name, 'order-coffee');
-
-  const content = store.getSkillContent('order-coffee');
-  assert.equal(content.ok, true);
-  assert.match(content.content, /## 入口/);
-
-  const listed = store.listResources('order-coffee');
-  assert.equal(listed.ok, true);
-  assert.deepEqual(listed.resources.map((r) => r.path), ['references/notes.md']);
-
-  const read = store.readResource('order-coffee', 'references/notes.md');
-  assert.equal(read.ok, true);
-  assert.equal(read.text, 'hello');
-
-  // 路径穿越读不到。
-  assert.equal(store.readResource('order-coffee', 'references/../../etc/passwd').problem, 'bad_path');
-  assert.equal(store.readResource('order-coffee', 'SKILL.md').problem, 'bad_path');
-});
-
-test('skill-store：缺节/敏感拒收、同名不覆盖、更新草稿可覆盖', () => {
-  const store = freshSkills();
-  assert.equal(store.prepareDraft({ name: 'x', description: 'y', sections: { 入口: 'a' } }).problem, 'missing_section');
-
-  const sensitive = sampleSkill('sensitive-skill').replace('## 步骤\n\n1. 第一步。', '## 步骤\n\n1. 密码是 hunter2secret。');
-  assert.equal(store.prepareDraft({ markdown: sensitive }).problem, 'sensitive');
-
-  const d1 = store.prepareDraft({ markdown: sampleSkill('take-me') });
-  assert.equal(store.approveDraft(d1.draft.id).ok, true);
-  const d2 = store.prepareDraft({ markdown: sampleSkill('take-me') });
-  assert.equal(store.approveDraft(d2.draft.id).problem, 'name_taken');
-
-  const d3 = store.prepareDraft({ markdown: sampleSkill('take-me'), isUpdateOf: 'take-me' });
-  const updated = store.approveDraft(d3.draft.id);
-  assert.equal(updated.ok, true);
 });

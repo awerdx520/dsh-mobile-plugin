@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { apiGet, ApiError, errorText, type SelfCheck } from './api.ts'
-import { timeText, type Tone } from './format.ts'
+import { type Tone } from './format.ts'
 import { t } from './i18n/index.ts'
 
 /** 手机超过这么久没来过就算「大概没连上」。 */
@@ -231,16 +231,6 @@ export function verdictBrief(verdict: string): string {
 }
 
 /** 主页连接卡最后那一行的文字与颜色：正常灰、异常红、查不到黄。 */
-export function selfCheckRow(view: Pick<SelfCheckView, 'data' | 'checking' | 'missing'>): {
-  tone: Tone
-  text: string
-} {
-  if (view.data) return { tone: verdictTone(view.data.verdict), text: verdictBrief(view.data.verdict) }
-  if (view.checking) return { tone: 'off', text: t('panel.selfcheck.checking') }
-  if (view.missing) return { tone: 'warn', text: t('panel.selfcheck.unknown') }
-  return { tone: 'off', text: t('panel.selfcheck.notChecked') }
-}
-
 /** 引导页清单里那一行「防火墙放不放行」。 */
 export function firewallRow(check: SelfCheck | null): { tone: Tone; text: string; detail?: string } {
   if (!check) return { tone: 'off', text: t('panel.selfcheck.notChecked') }
@@ -267,31 +257,7 @@ export function firewallRow(check: SelfCheck | null): { tone: Tone; text: string
   return { tone: 'warn', text: t('panel.selfcheck.unknown') }
 }
 
-/** 引导页清单里那一行「手机最近来过没有」。 */
-export function mobileRow(
-  check: SelfCheck | null,
-  lastMobileAt: number | undefined,
-): { tone: Tone; text: string; detail?: string } {
-  const at = typeof check?.mobile?.lastMobileAt === 'number' ? check.mobile.lastMobileAt : lastMobileAt
-  if (typeof at !== 'number' || !Number.isFinite(at)) {
-    return { tone: 'off', text: t('panel.selfcheck.notChecked') }
-  }
-  if (at === 0) return { tone: 'warn', text: t('panel.selfcheck.mobileNever') }
-  const idle = typeof check?.mobile?.idle === 'boolean' ? check.mobile.idle : mobileLooksIdle(at)
-  if (idle) return { tone: 'warn', text: t('panel.selfcheck.mobileIdle'), detail: timeText(at) }
-  return { tone: 'ok', text: t('panel.selfcheck.mobileRecent'), detail: timeText(at) }
-}
-
 /** 「直连监听」那几种状态：复用已有的状态词，认不出的原样透出。 */
-export function listeningText(state: string): string {
-  const keys: Record<string, string> = {
-    listening: 'panel.lan.listening',
-    off: 'panel.status.off',
-    error: 'panel.lan.error',
-  }
-  return keys[state] ? t(keys[state]) : state
-}
-
 /**
  * 长路径只取文件名：宿主进程可能是 nvm / Homebrew 那种带版本号的深路径，
  * 整条铺进弹窗会把一行撑成两行。Windows 的反斜杠也认。

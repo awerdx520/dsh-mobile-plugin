@@ -1,5 +1,5 @@
 {
-  "name": "dsh-mobile-plugin-dev",
+  "name": "dsh-mobile-plugin-thomas",
   "version": "0.5.164",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
@@ -10,8 +10,8 @@
   "type": "module",
   "main": "lib/index.js",
   "bin": {
-    "dsh-mobile-plugin": "host.js",
-    "dsh-mobile-plugin-pair": "lib/cli/pair.cjs"
+    "dsh-mobile-plugin-thomas": "host.js",
+    "dsh-mobile-plugin-thomas-pair": "lib/cli/pair.cjs"
   },
   "exports": {
     ".": "./lib/index.js",
@@ -21,7 +21,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WNLUO/dsh-mobile-plugin.git"
+    "url": "git+https://github.com/awerdx520/dsh-mobile-plugin.git"
+  },
+  "homepage": "https://github.com/awerdx520/dsh-mobile-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/awerdx520/dsh-mobile-plugin/issues"
   },
   "keywords": [
     "dsh",

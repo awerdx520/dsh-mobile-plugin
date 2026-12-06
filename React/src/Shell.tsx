@@ -34,17 +34,13 @@ export function Shell() {
     document.title = t('panel.shell.title')
   }, [language])
   // 面板的每一条地址（含录屏用的 demo）都走控制台这一版：配色跟 DSH 走，语言 / 日夜用页面
-  // 顶栏自带那一组。外壳不再另挂一组悬浮按钮 —— 否则引导页顶栏那组会和这一组在右上角叠成
-  // 两套、日夜互相覆盖（录屏时最明显）。Star / 赞助两颗早进了控制台顶栏，也不由外壳挂。
-  const consolePage = true
-
-  // 控制台那一窗的日夜**跟着 DSH 走**（同源父窗口的 `data-ds-dark-theme`），
-  // 单独在浏览器里打开就跟随系统。别的页不接：那几页有自己的日夜按钮，两套一起写
-  // `<html>` 上的 class 会互相打架。见 `lib/shell-theme.ts`。
-  useEffect(() => {
-    if (!consolePage) return undefined
-    return watchShellTheme()
-  }, [consolePage])
+  // 顶栏自带那一组。外壳不另挂一组悬浮按钮 —— 否则引导页顶栏那组会和这一组在右上角叠成
+  // 两套、日夜互相覆盖（录屏时最明显）。
+  //
+  // 面板那一窗的日夜**跟着 DSH 走**（同源父窗口的 `data-ds-dark-theme`），单独在浏览器里
+  // 打开就跟随系统。别的页不接：那几页有自己的日夜按钮，两套一起写 `<html>` 上的 class
+  // 会互相打架。见 `lib/shell-theme.ts`。
+  useEffect(() => watchShellTheme(), [])
 
   // 被嵌在 DSH 那一窗里时，收起后父窗口会让这一页「停下来」（见 `lib/embed-visibility.ts`）：
   // 那一窗收起不销毁，页内轮询得跟着停，用户才会感到「关掉就恢复」。

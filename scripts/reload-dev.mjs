@@ -26,7 +26,7 @@ import { describeDrift, verifyReload } from './lib/reload-verdict.mjs'
 import { shellFiles } from '../lib/shell/loaded-files.js'
 
 const PLUGIN_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const PLUGIN_PKG = 'dsh-mobile-plugin'
+const PLUGIN_PKG = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'package.json'), 'utf8')).name
 /** 开发包名带时间戳：保证每次装的是「刚打出来这一份」，而不是 pnpm 认出来的同名旧包。 */
 const DEV_TARBALL_PREFIX = `${PLUGIN_PKG}-dev-`
 /** profile 里留几份开发包与几份安装目录备份：回滚只要最近那几份。 */
