@@ -33,7 +33,8 @@ const DSH_HOME = path.join(TMP, 'dsh-home');
 process.env.DSH_MOBILE_PROFILE_NODE_MODULES = PROFILE_NM;
 process.env.DSH_HOME = DSH_HOME;
 
-const PLUGIN = 'dsh-mobile-plugin';
+// 包名以仓库 manifest 为准：fork 改名后这些夹具跟着走。
+const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name;
 
 /** 造一代（自包含：package.json + lib/impl.js），并把它接到 profile 的链接上。 */
 function install(version) {
@@ -330,7 +331,9 @@ test('变异证明：指纹漏掉某个外壳文件时，同一重启提示断�
   // 清单是顺着引用算的，漏项只能靠改取法来造：这里把 wiring 从清单里摘掉，看断言会不会红。
   const broken = source.replace(marker, "const files = shellFiles(pkgDir).filter(rel => rel !== 'lib/shared/http-util.js')")
     .replace(/from '(\.[^']+)'/g, (_match, spec) => `from ${JSON.stringify(pathToFileURL(path.join(path.dirname(file), spec)).href)}`)
-    .replace('createRequire(import.meta.url)', `createRequire(${JSON.stringify(pathToFileURL(file).href)})`);
+    .replace('createRequire(import.meta.url)', `createRequire(${JSON.stringify(pathToFileURL(file).href)})`)
+    // 包名是从自身 manifest 读的：data: 模块里同样没有目录可依，换成绝对路径。
+    .replace("new URL('../../package.json', import.meta.url)", `new URL(${JSON.stringify(pathToFileURL(path.join(path.dirname(file), '..', '..', 'package.json')).href)})`);
   const updater = await import(`data:text/javascript;base64,${Buffer.from(broken).toString('base64')}`);
   const { result, updateState } = await tailcatHostUpdate(updater, t, 'lib/shared/http-util.js', 10);
   assert.throws(() => assertTailcatRestart(result, updateState), { code: 'ERR_ASSERTION' });
@@ -392,7 +395,9 @@ test('变异证明：安装失败仍按盘上新版换代会被禁止加载断�
   const broken = source.replace(marker, '(outcome.installed === true || newerOnDisk)')
     // data: 模块里没有目录可依，相对引用一律换成绝对路径（改到哪几个就换哪几个，不逐个点名）。
     .replace(/from '(\.[^']+)'/g, (_match, spec) => `from ${JSON.stringify(pathToFileURL(path.join(path.dirname(file), spec)).href)}`)
-    .replace('createRequire(import.meta.url)', `createRequire(${JSON.stringify(pathToFileURL(file).href)})`);
+    .replace('createRequire(import.meta.url)', `createRequire(${JSON.stringify(pathToFileURL(file).href)})`)
+    // 包名是从自身 manifest 读的：data: 模块里同样没有目录可依，换成绝对路径。
+    .replace("new URL('../../package.json', import.meta.url)", `new URL(${JSON.stringify(pathToFileURL(path.join(path.dirname(file), '..', '..', 'package.json')).href)})`);
   const updater = await import(`data:text/javascript;base64,${Buffer.from(broken).toString('base64')}`);
   const { reloads } = await failedInstallProbe(updater, t);
   assert.throws(() => assert.equal(reloads, 0), { code: 'ERR_ASSERTION' });

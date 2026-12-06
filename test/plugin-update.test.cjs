@@ -26,6 +26,7 @@ const path = require('node:path');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-plugin-update-'));
 process.env.DSH_HOME = home;
 process.env.DSHM_NPM_REGISTRY = 'https://registry.test';
+const PKG = require('../package.json').name;
 
 const {
   handlePluginUpdateStatus,
@@ -111,7 +112,8 @@ function ctxWith(runtime) {
 /** 让假注册表回一个给定版本。 */
 function stubRegistry(version) {
   globalThis.fetch = async (url) => {
-    assert.match(String(url), /\/dsh-mobile-plugin\/latest$/, '应该问 latest 而不是整份文档');
+    // 包名以仓库 manifest 为准（fork 改名后跟着走）。
+    assert.match(String(url), new RegExp(`/${PKG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/latest$`), '应该问 latest 而不是整份文档');
     return { ok: true, status: 200, json: async () => ({ version }) };
   };
 }

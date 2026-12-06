@@ -35,7 +35,8 @@ const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 
 const PKG_DIR = path.join(__dirname, '..');
-const PLUGIN_PKG = 'dsh-mobile-plugin';
+// 包名以仓库 manifest 为准：fork 改名后这些夹具跟着走。
+const PLUGIN_PKG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name;
 
 // 一个临时 profile：node_modules 在其下，每一代写进它旁边的 store/（形状同 pnpm）。
 // 整个文件共用这一个 profile 根 —— manager.js 在模块加载时就把路径定死了，换不了。

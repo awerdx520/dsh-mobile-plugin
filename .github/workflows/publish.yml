@@ -1,4 +1,4 @@
-# 发布 dsh-mobile-plugin 到 npm —— 走 OIDC trusted publishing，不存任何 npm 令牌。
+# 发布本插件到 npm —— 走 OIDC trusted publishing，不存任何 npm 令牌。
 #
 # 为什么是这条流水线：npm 2026 年起对包管理动作强制二次验证，账号上只有安全密钥时
 # 命令行每次都要人去浏览器点一下（验证器 App 那条路已关）。trusted publishing 换掉了
@@ -11,7 +11,8 @@
 # 流水线只负责把它发出去，顺带把「tag 与包内不一致」挡在认证之前。
 #
 # 前置条件（缺任何一条，这一步必然失败）：
-#   1. npm 包设置页登记了 WNLUO/dsh-mobile-plugin + publish.yml，且勾了「允许直接发布」；
+#   1. npm 包设置页登记了 awerdx520/dsh-mobile-plugin（fork 的包名以 package.json 为准）
+#      + publish.yml，且勾了「允许直接发布」；容器名与仓库名对不上时这一步必然失败；
 #   2. npm CLI ≥ 11.5.1（下面的 setup-node 用 Node 24，随包带 11.x）；
 #   3. package.json 的 repository.url 指向本仓库（npm 用它校验发布者身份）；
 #   4. 这个 job 有 id-token: write。
@@ -112,17 +113,18 @@ jobs:
       - name: 核对注册表版本
         run: |
           want=$(node -p "require('./package.json').version")
+          name=$(node -p "require('./package.json').name")
           start=$(date +%s)
           deadline=$(( start + 900 ))
           attempt=0
           while [ "$(date +%s)" -lt "$deadline" ]; do
             attempt=$((attempt + 1))
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/dsh-mobile-plugin/$want?t=$(date +%s)")
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$name/$want?t=$(date +%s)")
             if [ "$code" = "200" ]; then
               echo "注册表已有 $want（查了 $attempt 次，用时 $(( $(date +%s) - start )) 秒）"
               exit 0
             fi
-            echo "第 $attempt 次：registry.npmjs.org/dsh-mobile-plugin/$want 回 $code，等 15 秒再查"
+            echo "第 $attempt 次：registry.npmjs.org/$name/$want 回 $code，等 15 秒再查"
             sleep 15
           done
           echo "15 分钟内注册表上仍取不到 $want（最后回 $code，共查 $attempt 次，用时 $(( $(date +%s) - start )) 秒）" >&2

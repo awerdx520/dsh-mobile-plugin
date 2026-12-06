@@ -11,6 +11,9 @@ const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+
+/** 本插件的包名：解包目录以 manifest 为准（fork 改名后这些夹具跟着走，不再写死上游名）。 */
+const PKG_NAME = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name
 const test = require('node:test')
 
 const { readManifest, unpackTarGz, verifyManifest } = require('../lib/shell/ota-package.js')
@@ -31,7 +34,7 @@ test('pack-ota 产出能被客户端解包器完整还原，清单与 package.js
 
     const unpacked = path.join(dir, 'unpacked')
     unpackTarGz(tgz, unpacked)
-    const pkgDir = path.join(unpacked, 'dsh-mobile-plugin')
+    const pkgDir = path.join(unpacked, PKG_NAME)
     const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'))
     const manifest = readManifest(pkgDir)
     assert.ok(manifest, '包里必须有清单：客户端靠它判断包完不完整')

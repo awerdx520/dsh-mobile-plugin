@@ -2,11 +2,11 @@
 #
 # 每天抓一次 models.dev + LiteLLM 两张公开表，和仓库里的快照比 revision：
 #   - 没变：什么都不做（build 脚本本来就幂等，写了也是同一份字节）；
-#   - 变了：把新表提交回本仓，并把同一份表导出的 JSON 传到国内官网固定地址，
-#     App 本机读的就是那个地址（见 app/src/services/model-meta-cache.ts）。
+#   - 变了：把新表提交回本仓。
 #
-# 这样上游公开表更新后无需人盯，最迟次日到用户手机；国内海外都能取到，不依赖 GitHub 下载。
-# 传到官网用的是部署专用 SSH key（secrets.SHIYAN_DEPLOY_KEY），只给写这一个静态文件的权限。
+# 2026-12-06：fork 没有上游那台官网服务器，原本「把 JSON 传到 ai-hub.wnluo.com」这一步
+# （secrets.SHIYAN_DEPLOY_KEY + SSH）整段删掉了 —— 在这边它只会每天红一次。要恢复发布，
+# 用自己的部署目标重写这一段即可。
 
 name: 模型参数表同步
 
@@ -43,27 +43,6 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: 导出 App 吃的 JSON
-        run: |
-          node -e "const {REV,ROWS}=require('./lib/mobile/model-meta-table.cjs');
-          require('fs').writeFileSync('/tmp/model-meta.json',JSON.stringify({revision:REV,items:ROWS}))"
-
-      # 每次都发布，不挂在 changed 上：官网那个文件可能被官网部署覆盖、也可能首次还没铺好，
-      # 而那一刻公开表恰好没变化时，只在 changed 时传就永远补不回来。250KB 传一次很便宜。
-      - name: 发布到国内官网
-        env:
-          SSH_KEY: ${{ secrets.SHIYAN_DEPLOY_KEY }}
-          SSH_HOST: ${{ secrets.SHIYAN_HOST }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          # -O 走经典 scp：服务器端用 command= 把这把 key 限制到只能写这一个文件，
-          #   而 SFTP 子系统不经过 command=，公钥会因此拿到整台机器的写权限。
-          scp -O -i ~/.ssh/deploy_key -o IdentitiesOnly=yes /tmp/model-meta.json \
-            "root@$SSH_HOST:/www/wwwroot/ai-hub.wnluo.com/model-meta.json"
 
       - name: 提交更新后的表
         if: steps.change.outputs.changed == 'true'

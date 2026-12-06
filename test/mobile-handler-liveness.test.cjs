@@ -27,6 +27,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+const PKG = require(path.join(root, 'package.json')).name;
 const { registerMobileRoutes } = require(path.join(root, 'lib/routes/mobile-api.js'));
 
 /**
@@ -58,7 +59,7 @@ before(() => {
   process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-liveness-'));
   savedFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    if (!String(url).includes('/dsh-mobile-plugin/latest')) {
+    if (!String(url).includes(`/${PKG}/latest`)) {
       throw new Error(`活体守卫里不该发真实请求：${url}`);
     }
     return { ok: true, status: 200, json: async () => ({ version: '0.1.99' }) };

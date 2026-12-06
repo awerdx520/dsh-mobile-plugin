@@ -10,7 +10,8 @@
  *
  * 只发一个只读 GET，不带凭证、不写文件、不依赖第三方包。
  */
-const PACKAGE = 'dsh-mobile-plugin'
+/** 默认统计上游那个包：fork 还没发布到 npm，统计它只会 404。查自己的包用 NPM_PACKAGE=... 覆盖。 */
+const PACKAGE = process.env.NPM_PACKAGE || 'dsh-mobile-plugin'
 const ENDPOINT = `https://api.npmjs.org/downloads/point/last-month/${PACKAGE}`
 
 async function main() {

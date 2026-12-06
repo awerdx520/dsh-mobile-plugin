@@ -37,7 +37,11 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
-const PLUGIN = 'dsh-mobile-plugin';
+// 包名以仓库 manifest 为准：fork 改名（dsh-mobile-plugin → dsh-mobile-plugin-thomas）之后，
+// 这些夹具跟着走，断言里也不再写死上游那个名字。
+const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name;
+const escapeRe = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PLUGIN_RE = escapeRe(PLUGIN);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mobile-install-'));
 
 const { installLatest, installLatestIfNeeded, declaredSource, toolSearchDirs, normalizeInvocation, runningAgentIds, profileRegistry, cmdInvocation, runCommand, withProfileLock, DEFAULT_NAME, appendUpdateLog, readUpdateLog, UPDATE_LOG_KEEP_DAYS } = require('../lib/update-install.cjs');
@@ -181,7 +185,7 @@ test('装成功：盘上版本真的变了才算装上，命令里带包名与�
   assert.equal(result.beforeVersion, '0.1.60');
   assert.equal(result.installedVersion, '0.2.0');
   assert.equal(result.failure, null);
-  assert.match(result.command, /^pnpm add dsh-mobile-plugin@0\.2\.0/);
+  assert.match(result.command, new RegExp(`^pnpm add ${PLUGIN_RE}@0\\.2\\.0`));
   assert.equal(result.source, 'npm');
   assert.equal(fake.calls().length, 1, '只该跑一次');
 });
@@ -471,7 +475,7 @@ test('找不到包管理器：如实失败，绝不假装装好了', async () =>
 test('非 npm 来源一律不碰：link: / file: / workspace: 都是有人明确安排的装法', async () => {
   const cases = [
     ['linked', 'link:/tmp/some-checkout'],
-    ['file', 'file:./dsh-mobile-plugin-0.1.93.tgz'],
+    ['file', `file:./${PLUGIN}-0.1.93.tgz`],
     ['workspace', 'workspace:*'],
   ];
   for (const [label, spec] of cases) {
@@ -909,7 +913,7 @@ test('更新日志：按天落盘、记下失败原因、轮转清旧文件、�
   fs.writeFileSync(path.join(dir, 'mobile-plugin-update-2026-11-20.log'), 'kept-old\n');
   fs.writeFileSync(path.join(dir, 'unrelated.log'), 'not ours\n');
 
-  appendUpdateLog({ phase: 'install-started', version: '0.5.129', command: 'pnpm add dsh-mobile-plugin@0.5.129' }, { env, now });
+  appendUpdateLog({ phase: 'install-started', version: '0.5.129', command: `pnpm add ${PLUGIN}@0.5.129` }, { env, now });
   appendUpdateLog({ phase: 'result', version: '0.5.129', failure: 'INSTALL_INCOMPLETE', reason: '安装 0.5.129 不完整：ENOENT tailcat' }, { env, now });
 
   const today = fs.readFileSync(path.join(dir, 'mobile-plugin-update-2026-11-27.log'), 'utf8');
@@ -986,7 +990,7 @@ test('别的失败不许乱重试（网络 / 权限 / 盘满重试一次只是�
 
 test('装成功就把这一版登记进排除清单：不留一条未满期的记录把别的安装挡住', async () => {
   const profile = makeProfile('register', '0.1.60');
-  fs.writeFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'packages:\n  - .\nminimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - dsh-mobile-plugin@0.1.60\n');
+  fs.writeFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), `packages:\n  - .\nminimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - ${PLUGIN}@0.1.60\n`);
   const fake = makeFakePnpm('register');
   const result = await installLatest({
     profileNodeModules: profile.nodeModules,
@@ -997,8 +1001,8 @@ test('装成功就把这一版登记进排除清单：不留一条未满期的�
   assert.equal(result.installed, true);
   assert.equal(result.releaseAgeRecorded, true);
   const yaml = fs.readFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'utf8');
-  assert.match(yaml, /^\s+- dsh-mobile-plugin@0\.1\.60 \|\| 0\.2\.0$/m, '并进已有的那一行，不新开一行（pnpm 只读第一条）');
-  assert.equal((yaml.match(/dsh-mobile-plugin/g) || []).length, 1);
+  assert.match(yaml, new RegExp(`^\\s+- ${PLUGIN_RE}@0\\.1\\.60 \\|\\| 0\\.2\\.0$`, 'm'), '并进已有的那一行，不新开一行（pnpm 只读第一条）');
+  assert.equal((yaml.match(new RegExp(PLUGIN_RE, 'g')) || []).length, 1);
 });
 
 test('排除清单：没有这个键就补一段，看不懂的 flow 写法不碰', async () => {
@@ -1008,7 +1012,7 @@ test('排除清单：没有这个键就补一段，看不懂的 flow 写法不�
   const first = await installLatest({ profileNodeModules: profile.nodeModules, version: '0.2.0', dirs: [fake.binDir], env: isolatedEnv(fake.binDir) });
   assert.equal(first.releaseAgeRecorded, true);
   const yaml = fs.readFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'utf8');
-  assert.match(yaml, /^minimumReleaseAgeExclude:\n  - dsh-mobile-plugin@0\.2\.0$/m);
+  assert.match(yaml, new RegExp(`^minimumReleaseAgeExclude:\\n  - ${PLUGIN_RE}@0\\.2\\.0$`, 'm'));
 
   // 已经登记过同一版：不再重复追加。
   const again = await installLatest({ profileNodeModules: profile.nodeModules, version: '0.2.0', dirs: [fake.binDir], env: isolatedEnv(fake.binDir) });
@@ -1019,7 +1023,7 @@ test('装成功后，插件声明的可选依赖按声明版本登记（所有�
   const profile = makeProfile('register-optdep', '0.1.60');
   // 这个平台装上的那份可选依赖的目录（假包管理器在空 PATH 下没有 mkdir，先建好；另一个平台包故意不建，模拟被 os/cpu 跳过）。
   fs.mkdirSync(path.join(profile.nodeModules, 'dsh-mobile-tailcat-linux-x64'), { recursive: true });
-  fs.writeFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'packages:\n  - .\nminimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - dsh-mobile-plugin@0.1.60\n');
+  fs.writeFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), `packages:\n  - .\nminimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - ${PLUGIN}@0.1.60\n`);
   const fake = makeFakePnpm('register-optdep');
   const result = await installLatest({
     profileNodeModules: profile.nodeModules,
@@ -1030,7 +1034,7 @@ test('装成功后，插件声明的可选依赖按声明版本登记（所有�
   assert.equal(result.installed, true);
   assert.equal(result.releaseAgeRecorded, true);
   const yaml = fs.readFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'utf8');
-  assert.match(yaml, /dsh-mobile-plugin@0\.1\.60 \|\| 0\.2\.0/, '插件本体并进原行、不新开一行');
+  assert.match(yaml, new RegExp(`${PLUGIN_RE}@0\\.1\\.60 \\|\\| 0\\.2\\.0`), '插件本体并进原行、不新开一行');
   assert.match(yaml, /dsh-mobile-tailcat-linux-x64@1\.0\.0/, '本机装上的可选依赖要登记');
   // 断言的期望值按 issue #21 改：pnpm 校验整份 lockfile，没装到盘上的平台变体照样参与校验，
   // 所以必须按声明把另一个平台也登记，否则它会把整个 profile 的插件安装挡在冷却窗口外。
@@ -1045,8 +1049,8 @@ test('排除清单：已有条目被折成两行，也要合回一行再并进�
   fs.writeFileSync(
     path.join(profile.profileDir, 'pnpm-workspace.yaml'),
     'packages:\n  - .\nminimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n'
-      + '  - dsh-mobile-plugin@0.1.60 ||\n'
-      + '    dsh-mobile-plugin@0.1.61\n'
+      + `  - ${PLUGIN}@0.1.60 ||\n`
+      + `    ${PLUGIN}@0.1.61\n`
       + '  - dsh-mobile-tailcat-linux-x64@1.0.0\n',
   );
   const fake = makeFakePnpm('register-wrapped');
@@ -1061,10 +1065,10 @@ test('排除清单：已有条目被折成两行，也要合回一行再并进�
   const yaml = fs.readFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'utf8');
   assert.match(
     yaml,
-    /^  - dsh-mobile-plugin@0\.1\.60 \|\| dsh-mobile-plugin@0\.1\.61 \|\| 0\.2\.0$/m,
+    new RegExp(`^  - ${PLUGIN_RE}@0\\.1\\.60 \\|\\| ${PLUGIN_RE}@0\\.1\\.61 \\|\\| 0\\.2\\.0$`, 'm'),
     '折开的两半要合成一行，新版本接在整条规则后面',
   );
-  assert.equal((yaml.match(/dsh-mobile-plugin@/g) || []).length, 2, '这一条不许被拆成两行');
+  assert.equal((yaml.match(new RegExp(`${PLUGIN_RE}@`, 'g')) || []).length, 2, '这一条不许被拆成两行');
   assert.equal(/\|\|\s*\|\|/.test(yaml), false, '不许拼出空段（pnpm 会报 Invalid versions union）');
   assert.match(yaml, /^  - dsh-mobile-tailcat-linux-x64@1\.0\.0$/m, '别的条目保持原样');
 });
@@ -1089,8 +1093,8 @@ test('排除清单：别的包的条目折着行，新条目也要落在整块�
   assert.equal(result.releaseAgeRecorded, true);
   const yaml = fs.readFileSync(path.join(profile.profileDir, 'pnpm-workspace.yaml'), 'utf8');
   assert.match(yaml, /^  - some-other-pkg@1\.0\.0 \|\|\n    some-other-pkg@1\.0\.1$/m, '别人那条折行不动');
-  assert.match(yaml, /^  - dsh-mobile-tailcat-linux-x64@1\.0\.0\n  - dsh-mobile-plugin@0\.2\.0$/m, '新条目接在整块最后一条之后');
-  assert.equal(/^    dsh-mobile-plugin@/m.test(yaml), false, '新条目不许变成别人条目的续行');
+  assert.match(yaml, new RegExp(`^  - dsh-mobile-tailcat-linux-x64@1\\.0\\.0\\n  - ${PLUGIN_RE}@0\\.2\\.0$`, 'm'), '新条目接在整块最后一条之后');
+  assert.equal(new RegExp(`^    ${PLUGIN_RE}@`, 'm').test(yaml), false, '新条目不许变成别人条目的续行');
 });
 
 test('宿主 pnpm 说依赖树是旧版建的：重建一次再重试', async () => {
@@ -1251,7 +1255,7 @@ test('Windows：包管理器是 .cmd，得让 cmd 去跑它（直接 spawn 必 E
   assert.deepEqual(invocation.args.slice(0, 3), ['/d', '/s', '/c']);
   // 每个参数各自一层引号、整行外面再套一层给 /s /c 剥：带空格的路径才认得出，
   // 参数也不会被 cmd 再拆一次。多空一层或少空一层，pnpm 就收到半截参数。
-  assert.equal(invocation.args[3], '""C:\\Program Files\\nodejs\\pnpm.cmd" "add" "dsh-mobile-plugin@0.5.11""');
+  assert.equal(invocation.args[3], `""C:\\Program Files\\nodejs\\pnpm.cmd" "add" "${PLUGIN}@0.5.11""`);
   assert.equal(invocation.options.windowsVerbatimArguments, true);
   // 读不到 ComSpec 也得拼得出来；参数里的引号要成对翻倍，不许漏出去。
   assert.equal(cmdInvocation('pnpm.cmd', [], { env: {} }).command, 'cmd.exe');

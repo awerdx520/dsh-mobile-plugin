@@ -86,7 +86,7 @@ function ChannelCard({ channel }: { channel: DownloadChannel }) {
 export function DownloadChannelsGrid() {
   const language = usePanelLanguage()
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
       {downloadChannels(language).map((group) => (
         <div key={group.platform} className="flex flex-col gap-2">
           <div className="flex items-center justify-center gap-1.5 pb-0.5 text-xs text-foreground-muted">

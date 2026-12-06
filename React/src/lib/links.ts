@@ -15,7 +15,7 @@
  * 引导页的「GitHub 仓库」与配对卡底部的「自建网络」指向的是同一个地方：两处都是
  * 「想自己搭一台中转？东西在这儿」。改地址只改这一行。
  */
-export const RELAY_REPO_URL = 'https://github.com/WNLUO/dsh-mobile-server'
+export const RELAY_REPO_URL = 'https://github.com/awerdx520/dsh-mobile-server'
 
 /**
  * 插件自己的仓库（面板右下角那颗「给个 Star」指向这里）。
@@ -24,21 +24,6 @@ export const RELAY_REPO_URL = 'https://github.com/WNLUO/dsh-mobile-server'
  * 求 star 求的是这条 —— 仓库页一打开，右上角那颗 Star 就在原地。
  */
 export const PLUGIN_REPO_URL = 'https://github.com/awerdx520/dsh-mobile-plugin'
-
-/**
- * 苹果测试版的 TestFlight 邀请链接。
- *
- * 唯一消费：下载渠道弹窗里的「TestFlight」那条。改地址只改这一行。
- */
-export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/4fn5PCMD'
-
-/**
- * 鸿蒙内测邀请链接（华为应用市场邀请测试）。
- *
- * 唯一消费：下载渠道弹窗里的「HarmonyOS」那条。当前是邀请测试，不是公开商店版；
- * 换链接只改这一行。
- */
-export const HARMONY_URL = 'https://appgallery.huawei.com/link/invite-test-wap?taskId=371936300fc7185be83bf080ea61686e&invitationCode=2WDC2a4eFG5'
 
 /** 一个下载渠道：名字 + 一句话说明它是什么，`url` 是直链。 */
 export type DownloadChannel = {
@@ -62,68 +47,38 @@ export type DownloadChannel = {
 export type DownloadPlatform = 'android' | 'apple' | 'harmony'
 
 /**
- * 「下载 APP」弹窗里的五条渠道，按平台分三组。
+ * 「下载 APP」弹窗里的渠道，按平台分组；空组由 `downloadChannels` 过滤掉。
  *
- * 分组不能省：安卓包装不进 iPhone，鸿蒙也不走前两家的包，先报平台再报来源才不会让人点错。
- * 组内顺序按「多数人要走的那条」排前面 —— 安卓是分发平台、苹果是 App Store，后面那条是给
- * 「想拿更早 / 更新的构建」的人的备用来源；鸿蒙目前只有邀请测试这一条。
+ * 分组留着是有用的：以后要加回苹果 / 鸿蒙渠道时，直接补组、不用改渲染。
  */
 export const DOWNLOAD_CHANNELS: { platform: DownloadPlatform; channels: DownloadChannel[] }[] = [
   {
     platform: 'android',
     channels: [
       {
-        nameKey: 'panel.links.distPlatform',
-        hintKey: 'panel.links.domesticRecommended',
-        url: 'https://app.wnluo.com/api/public/apps/14/download-latest',
-        preferredRegion: 'cn',
-      },
-      {
         name: 'GitHub',
         hintKey: 'panel.links.overseasRecommended',
-        url: 'https://github.com/WNLUO/dsh-mobile-plugin/releases/latest/download/ai-hub-android.apk',
+        // fork 自己的发布产物：打 tag 时把 ai-hub-android.apk 挂到 Releases 上即可。
+        url: 'https://github.com/awerdx520/dsh-mobile-plugin/releases/latest/download/ai-hub-android.apk',
         preferredRegion: 'global',
-      },
-    ],
-  },
-  {
-    platform: 'apple',
-    channels: [
-      {
-        name: 'App Store',
-        hintKey: 'panel.links.appStore',
-        // 走官网的地区跳转入口：不带地区的 apps.apple.com/app/id… 在桌面浏览器会被苹果
-        // 转到门店首页（Today 页），海外与国内的门店也不同，交给那一页按访问者地区落。
-        url: 'https://ai-hub.wnluo.com/ios',
-      },
-      {
-        name: 'TestFlight',
-        hintKey: 'panel.links.testFlight',
-        url: TESTFLIGHT_URL,
-      },
-    ],
-  },
-  {
-    platform: 'harmony',
-    channels: [
-      {
-        name: 'HarmonyOS',
-        hintKey: 'panel.links.harmonyBeta',
-        // 邀请测试链接，不是公开商店版；当前第一版还在内测。
-        url: HARMONY_URL,
       },
     ],
   },
 ]
 
 /**
- * 按界面语言排渠道：中文把国内分发平台放前，其余语言把 GitHub 放前。
- * 五条都照常显示，苹果与鸿蒙的顺序不动 —— 只改真正有地区偏好的那两条。
+ * 按界面语言排渠道，并丢掉没有渠道的平台组。
+ *
+ * 2026-12-06：fork 与上游是两个发布主体 —— 上游那套分发平台 / App Store / TestFlight /
+ * 鸿蒙邀请指向的都是别人家的产物，留在面板上等于替上游导流，所以只剩本仓库的安卓包。
+ * 想加回官方渠道就在这里补一条，分组与排序会自动跟上；空组不会渲染成一个空标题。
  */
 export function downloadChannels(language: string): typeof DOWNLOAD_CHANNELS {
   const preferred: DownloadChannel['preferredRegion'] = language === 'zh-Hans' || language === 'zh-Hant' ? 'cn' : 'global'
-  return DOWNLOAD_CHANNELS.map((group) => ({
-    ...group,
-    channels: [...group.channels].sort((a, b) => Number(b.preferredRegion === preferred) - Number(a.preferredRegion === preferred)),
-  }))
+  return DOWNLOAD_CHANNELS
+    .filter((group) => group.channels.length > 0)
+    .map((group) => ({
+      ...group,
+      channels: [...group.channels].sort((a, b) => Number(b.preferredRegion === preferred) - Number(a.preferredRegion === preferred)),
+    }))
 }

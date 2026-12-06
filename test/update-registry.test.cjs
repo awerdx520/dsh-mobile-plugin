@@ -27,7 +27,8 @@ const test = require('node:test');
 const PKG_DIR = path.join(__dirname, '..');
 const { checkForUpdate, compareVersion, latestVersion, registryBase } = require('../lib/update-registry.cjs');
 
-const PLUGIN = 'dsh-mobile-plugin';
+// 包名以仓库 manifest 为准：fork 改名后这些夹具跟着走。
+const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name;
 
 /** 一个只回答 `/<name>/latest` 的假注册表。`answer` 决定它怎么答。 */
 async function startRegistry(answer) {

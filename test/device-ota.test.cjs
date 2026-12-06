@@ -4,6 +4,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+
+/** 本插件的包名：解包目录以 manifest 为准（fork 改名后这些夹具跟着走，不再写死上游名）。 */
+const PKG_NAME = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).name
+
+/** 夹具用的 OTA 中心地址：模块默认是空（fork 没有自己的中心），测试显式注入一个假地址。 */
+const TEST_RELAY = 'https://dsh-hub.example/api/desktop-plugins/ota'
 const zlib = require('node:zlib')
 const crypto = require('node:crypto')
 
@@ -37,7 +43,7 @@ function tarEntry(name, content) {
 
 function archive(version) {
   const entries = [
-    tarEntry('package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin', version })),
+    tarEntry('package/package.json', JSON.stringify({ name: PKG_NAME, version })),
     tarEntry('package/lib/impl.js', 'export function apply() {}'),
   ]
   return zlib.gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]))
@@ -58,7 +64,7 @@ async function withHome(callback) {
 test('device OTA checks relay latest and reports separate OTA/npm versions', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
   const calls = []
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0',
     fetchImpl: async (url, options) => {
       calls.push({ url, options })
@@ -77,7 +83,7 @@ test('device OTA checks relay latest and reports separate OTA/npm versions', asy
 test('device OTA uses the Node platform identifier by default', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
   let latestUrl = null
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     installed: () => null,
     fetchImpl: async url => {
       latestUrl = url
@@ -94,20 +100,20 @@ test('device OTA rejects a release for a different platform or channel', async (
     { version: '1.3.0', platform: 'macos', channel: 'stable', packageUrl: 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' },
     { version: '1.3.0', platform: 'darwin', channel: 'beta', packageUrl: 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' },
   ]) {
-    const ota = createDeviceOta({ platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: release }) }) })
+    const ota = createDeviceOta({ relay: TEST_RELAY, platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: release }) }) })
     await assert.rejects(ota.check(), /匹配平台、stable channel/)
   }
 }))
 
 test('device OTA accepts only the relay stable-version format', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
-  const ota = createDeviceOta({ platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: { version: '1.3.0-rc.1', platform: 'darwin', channel: 'stable', packageUrl: 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' } }) }) })
+  const ota = createDeviceOta({ relay: TEST_RELAY, platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: { version: '1.3.0-rc.1', platform: 'darwin', channel: 'stable', packageUrl: 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' } }) }) })
   await assert.rejects(ota.check(), /有效版本/)
 }))
 
 test('device OTA rejects non-HTTPS package addresses', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
-  const ota = createDeviceOta({ platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: { version: '1.3.0', platform: 'darwin', channel: 'stable', packageUrl: 'http://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' } }) }) })
+  const ota = createDeviceOta({ relay: TEST_RELAY, platform: 'darwin', installed: () => null, fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, data: { version: '1.3.0', platform: 'darwin', channel: 'stable', packageUrl: 'http://dsh-hub.wnluo.com/releases/1.3.0/package.tgz' } }) }) })
   await assert.rejects(ota.check(), /HTTPS 下载地址/)
 }))
 
@@ -133,7 +139,7 @@ test('device OTA extracts into its release directory and activates through runti
   let reloaded = null
   const runtime = { status: () => ({ version: '1.2.0' }), reload: async version => { reloaded = version; return { version } } }
   const { record, publicKeyPem } = await signedRelease({ version: '1.3.0', platform: 'linux', channel: 'stable', packageUrl, sha256: sha256(archive('1.3.0')) })
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0', runtime, publicKeyPem,
     fetchImpl: async url => {
       calls.push(url)
@@ -142,7 +148,7 @@ test('device OTA extracts into its release directory and activates through runti
     },
   })
   const result = await ota.apply()
-  const entry = path.join(home, 'plugin-ota', '1.3.0', 'dsh-mobile-plugin', 'lib', 'impl.js')
+  const entry = path.join(home, 'plugin-ota', '1.3.0', PKG_NAME, 'lib', 'impl.js')
   assert.equal(calls[1], packageUrl)
   assert.equal(fs.readFileSync(entry, 'utf8'), 'export function apply() {}')
   assert.equal(reloaded, '1.3.0')
@@ -157,7 +163,7 @@ function manifestArchive(version, { missing = [] } = {}) {
   const impl = 'export function apply() {}'
   const files = [{ path: 'lib/impl.js', size: Buffer.byteLength(impl) }, ...missing.map(name => ({ path: name, size: 10 }))]
   const entries = [
-    tarEntry('package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin', version })),
+    tarEntry('package/package.json', JSON.stringify({ name: PKG_NAME, version })),
     tarEntry('package/lib/impl.js', impl),
     tarEntry('package/lib/ota-manifest.json', JSON.stringify({ version, files })),
   ]
@@ -168,7 +174,7 @@ test('下载内容的 sha256 与中转记录不一致：拒绝安装，不留半
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
   const packageUrl = 'https://dsh-hub.wnluo.com/api/desktop-plugins/ota/releases/1.3.0/package.tgz'
   const { record, publicKeyPem } = await signedRelease({ version: '1.3.0', platform: 'linux', channel: 'stable', packageUrl, sha256: 'a'.repeat(64) })
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0', publicKeyPem,
     fetchImpl: async url => {
       if (url.includes('/latest?')) {
@@ -184,7 +190,7 @@ test('下载内容的 sha256 与中转记录不一致：拒绝安装，不留半
 test('自己的平台没有包时回落 any（纯 JS 包一份供三个系统）', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
   const seen = []
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'win32', channel: 'stable', installed: () => '1.2.0',
     fetchImpl: async url => {
       seen.push(url)
@@ -204,7 +210,7 @@ test('包不完整（清单里有、实际缺）：激活前失败并点名缺�
   let reloaded = false
   const runtime = { status: () => ({ version: '1.2.0', source: 'installed' }), reload: async () => { reloaded = true; return { version: '1.3.0' } } }
   const { record, publicKeyPem } = await signedRelease({ version: '1.3.0', platform: 'linux', channel: 'stable', packageUrl, sha256: sha256(manifestArchive('1.3.0', { missing: ['lib/mobile/gone.js'] })) })
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0', runtime, publicKeyPem,
     fetchImpl: async url => {
       if (url.includes('/latest?')) return { ok: true, json: async () => ({ ok: true, data: record }) }
@@ -218,12 +224,12 @@ test('包不完整（清单里有、实际缺）：激活前失败并点名缺�
 
 test('一个残目录 / 暂存目录不许把整台机器的 OTA 变成「没有新版」', async () => withHome(async home => {
   const { availableOta } = await import('../lib/shell/device-ota.js')
-  const good = path.join(home, 'plugin-ota', '1.2.0', 'dsh-mobile-plugin')
+  const good = path.join(home, 'plugin-ota', '1.2.0', PKG_NAME)
   fs.mkdirSync(path.join(good, 'lib'), { recursive: true })
-  fs.writeFileSync(path.join(good, 'package.json'), JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.2.0' }))
+  fs.writeFileSync(path.join(good, 'package.json'), JSON.stringify({ name: PKG_NAME, version: '1.2.0' }))
   fs.writeFileSync(path.join(good, 'lib', 'impl.js'), 'export function apply() {}')
   // 半份包：目录在、package.json 是坏的。
-  const broken = path.join(home, 'plugin-ota', '9.9.9', 'dsh-mobile-plugin')
+  const broken = path.join(home, 'plugin-ota', '9.9.9', PKG_NAME)
   fs.mkdirSync(path.join(broken, 'lib'), { recursive: true })
   fs.writeFileSync(path.join(broken, 'package.json'), '{ not json')
   // 解包中途留下的暂存目录。
@@ -236,13 +242,13 @@ test('一个残目录 / 暂存目录不许把整台机器的 OTA 变成「没有
 
 /** 造一份已经装好的代（自包含：package.json + lib/impl.js + 内联凭据包 + node_modules 噪声）。 */
 function makeInstalledGeneration(root, version) {
-  const pkgDir = path.join(root, `store-${version}`, 'dsh-mobile-plugin')
+  const pkgDir = path.join(root, `store-${version}`, PKG_NAME)
   fs.mkdirSync(path.join(pkgDir, 'lib'), { recursive: true })
   fs.mkdirSync(path.join(pkgDir, 'dsh-mobile-credentials', 'lib'), { recursive: true })
   // 依赖树不该跟着复制：它属于 profile，复制过去又慢又会被相对布局骗到。
   fs.mkdirSync(path.join(pkgDir, 'node_modules', 'noise'), { recursive: true })
   fs.writeFileSync(path.join(pkgDir, 'node_modules', 'noise', 'index.js'), 'module.exports = 1\n')
-  fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: 'dsh-mobile-plugin', version }))
+  fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: PKG_NAME, version }))
   fs.writeFileSync(path.join(pkgDir, 'lib', 'impl.js'), 'export function apply() {}')
   fs.writeFileSync(path.join(pkgDir, 'dsh-mobile-credentials', 'lib', 'credentials.js'), 'module.exports = {}\n')
   return pkgDir
@@ -253,7 +259,7 @@ test('换代备份：把正在跑的那一代复制进回退目录，且是一�
   const source = makeInstalledGeneration(home, '1.2.0')
   const result = snapshotGeneration(source, '1.2.0')
   assert.equal(result.created, true)
-  const target = path.join(home, 'plugin-ota', '1.2.0', 'dsh-mobile-plugin')
+  const target = path.join(home, 'plugin-ota', '1.2.0', PKG_NAME)
   assert.equal(result.dir, target)
   assert.equal(fs.existsSync(path.join(target, 'lib', 'impl.js')), true, '缺入口就不是一代，启动时试不起来');
   assert.equal(fs.existsSync(path.join(target, 'dsh-mobile-credentials', 'lib', 'credentials.js')), true, '一代是自包含的：凭据包要跟着走')
@@ -272,13 +278,13 @@ test('换代备份：源目录没了 / 版本号不像样就如实回错，不�
 // 换代失败后跑着的还是旧版、盘上已是新版 —— 这时回退包是重启后唯一的活路，不许清。
 test('回退包回收：跑着的版本和盘上一致才清，换代失败时留着', async () => withHome(async home => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
-  const fallback = path.join(home, 'plugin-ota', '1.2.0', 'dsh-mobile-plugin')
+  const fallback = path.join(home, 'plugin-ota', '1.2.0', PKG_NAME)
   fs.mkdirSync(path.join(fallback, 'lib'), { recursive: true })
-  fs.writeFileSync(path.join(fallback, 'package.json'), JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.2.0' }))
+  fs.writeFileSync(path.join(fallback, 'package.json'), JSON.stringify({ name: PKG_NAME, version: '1.2.0' }))
   fs.writeFileSync(path.join(fallback, 'lib', 'impl.js'), 'export function apply() {}')
 
   let running = { source: 'installed', version: '1.2.0' }
-  const ota = createDeviceOta({ installed: () => '1.3.0', runtime: { status: () => running, reload: async () => running } })
+  const ota = createDeviceOta({ relay: TEST_RELAY, installed: () => '1.3.0', runtime: { status: () => running, reload: async () => running } })
 
   // 换代失败：盘上 1.3.0、跑着 1.2.0。
   await ota.reconcileOfficial()
@@ -295,7 +301,7 @@ test('回退包回收：跑着的版本和盘上一致才清，换代失败时�
 test('OTA 发布记录没有签名：拒绝安装（没签名不等于不必校验）', async () => withHome(async () => {
   const { createDeviceOta } = await import('../lib/shell/device-ota.js')
   const packageUrl = 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz'
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0',
     fetchImpl: async url => {
       if (url.includes('/latest?')) return { ok: true, json: async () => ({ ok: true, data: { version: '1.3.0', platform: 'linux', channel: 'stable', packageUrl, sha256: sha256(archive('1.3.0')) } }) }
@@ -310,7 +316,7 @@ test('OTA 签名被篡改：拒绝安装', async () => withHome(async () => {
   const packageUrl = 'https://dsh-hub.wnluo.com/releases/1.3.0/package.tgz'
   const { record, publicKeyPem } = await signedRelease({ version: '1.3.0', platform: 'linux', channel: 'stable', packageUrl, sha256: sha256(archive('1.3.0')) })
   const tampered = { ...record, version: '1.3.1' }
-  const ota = createDeviceOta({
+  const ota = createDeviceOta({ relay: TEST_RELAY,
     platform: 'linux', channel: 'stable', installed: () => '1.2.0', publicKeyPem,
     fetchImpl: async url => {
       if (url.includes('/latest?')) return { ok: true, json: async () => ({ ok: true, data: tampered }) }
