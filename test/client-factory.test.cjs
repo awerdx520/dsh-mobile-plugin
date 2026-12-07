@@ -1132,7 +1132,7 @@ test('字典覆盖两张界面，中英一一对应', () => {
     'rcMintFailed', 'rcMintHint', 'rcMinted', 'rcMinting', 'rcOpen', 'rcOpening', 'rcOutbound', 'rcOutboundHint', 'rcRemaining',
     'rcRemove', 'rcRemoveConfirm', 'rcRenew', 'rcRevoke', 'rcRevokeConfirm', 'rcSameNameHint',
     'rcStateConnected', 'rcStateConnecting', 'rcStateExpired', 'rcStateIdle', 'rcStateOffline', 'rcStateRevoked',
-    'rcStop', 'rcTitle', 'remoteControl', 'remoteHint',
+    'rcStop', 'rcTitle', 'remoteControl', 'remoteHint', 'remoteOff', 'remoteOn',
     'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle', 'statusFrameless', 'statusLoading', 'statusTitle', 'tailcatAddress', 'tailcatDisable',
     'tailcatDisabled', 'tailcatEnable', 'tailcatError', 'tailcatHint', 'tailcatNoAddress', 'tailcatNoClients', 'tailcatPaired', 'tailcatReady',
     'tailcatRevoke', 'tailcatStarting', 'tailcatStateLabel', 'tailcatTitle', 'tailcatUnavailable',
@@ -1196,7 +1196,10 @@ test('设置项：配对二维码由宿主生成，勾选变化把 include 带�
   assert.ok(svg, '宿主给的 SVG 要摆上卡面');
   assert.equal(urls.filter((u) => u.includes('/pairing')).length, 1);
   assert.equal(urls.find((u) => u.includes('/pairing')).includes('include='), false, '全选不带参数');
-  const box = elements(tree).find((n) => n.props && n.props.type === 'checkbox' && n.props.checked === true);
+  const pairingCard = elements(tree).find((n) => n.props && n.props.className === 'dshm_card'
+    && texts(n).includes('配对手机'));
+  assert.ok(pairingCard, '要有配对卡');
+  const box = elements(pairingCard).find((n) => n.props && n.props.type === 'checkbox');
   await box.props.onChange();
   await settle();
   env.renderSettings();
@@ -1288,10 +1291,14 @@ test('设置项：远程控制——控制别人与被控制分两组，开关�
   assert.match(text, /控制别人/);
   assert.match(text, /被别的设备控制/);
   assert.match(text, /手机用上面的配对码连接/, '要说清手机端也归这颗开关管');
-  assert.match(text, /远程控制/, '设置页要有「远程控制」卡');
-  const switchRow = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_chkRow'
-    && JSON.stringify(n.children || []).includes('"远程控制"'));
-  assert.ok(switchRow, '远程控制开关要挪进这张卡');
+  assert.match(text, /远程控制/, '设置页要有「远程控制」标题');
+  const headingRow = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_headingRow');
+  assert.ok(headingRow, '设置页标题行要在');
+  const switchBtn = elements(headingRow).find((n) => n.type === 'button'
+    && /^(开启|关闭)$/.test(texts(n).join('')));
+  assert.ok(switchBtn, '远程控制要变成标题行右侧的按钮（文案只有开启/关闭）');
+  const tip = elements(headingRow).find((n) => n.props && n.props.className === 'dshm_tipBubble');
+  assert.ok(tip, '关闭说明收进 hover 提示气泡');
   assert.match(text, /已绑定的电脑/);
   assert.match(text, /客厅电脑/, '已绑定的电脑要列出来');
   assert.match(text, /可控制本机的电脑/);
@@ -1359,6 +1366,43 @@ test('设置项：网络卡保存只发改动过的字段', async () => {
   await save.props.onClick();
   await settle();
   assert.deepEqual(posts, [{ lanPort: 46000 }]);
+});
+
+test('设置项：端口框回填配置口，未监听时也不被 0 顶掉', async () => {
+  // 2026-12-07 用户报「局域网端口保存后还是变 0」：总开关关着（或隧道没起来）时 `/status`
+  // 的 lan.port 是 0、lan.requestedPort 才是存下来的号，而端口框原先拿 lan.port 回填。
+  const posts = [];
+  const lan = (requestedPort) => ({ state: 'off', enabled: true, port: 0, requestedPort });
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus({ enabled: false, lan: lan(46000) }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ enabled: false, lan: lan(58879) }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const portInput = () => elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_input'
+    && n.props.type === 'number' && n.props.min === 1024);
+  assert.equal(portInput().props.value, '58879', '回填的是配置口，不是未监听时的 0');
+
+  const saveButton = () => elements(cardByTitle(env.renderSettings(), '网络'))
+    .find((n) => n.props && n.props.className === 'dshm_btn dshm_btnPrimary');
+  // 没改号就保存：不该把同一个号再提交一遍（比较基准若是实绑口 0，就会重复提交）。
+  await saveButton().props.onClick();
+  await settle();
+  assert.deepEqual(posts, [], '没改号时保存不发 lanPort');
+
+  // 改号保存后，回包里实绑口仍是 0，输入框必须跟着配置口走。
+  await portInput().props.onChange({ target: { value: '46000' } });
+  await settle();
+  await saveButton().props.onClick();
+  await settle();
+  assert.deepEqual(posts, [{ lanPort: 46000 }]);
+  assert.equal(portInput().props.value, '46000', '保存后仍显示配置口，不被回包里的 0 覆盖');
 });
 
 test('设置项：直连地址保存只发改动过的字段', async () => {
@@ -1695,7 +1739,7 @@ test('设置项：点对点与直连隧道各有卡片和开关', async () => {
   assert.deepEqual(posts.find((entry) => entry.url === 'api/relay/tailcat/revoke').body, { client: 'PUBKEY1234567890abcdef' });
 });
 
-test('设置项：配对卡只剩允许配对，远程控制开关在「远程控制」卡', async () => {
+test('设置项：配对卡只剩允许配对，远程控制开关在标题行', async () => {
   const posts = [];
   const env = materialize({
     fetch: async (url, init = {}) => {
@@ -1713,14 +1757,11 @@ test('设置项：配对卡只剩允许配对，远程控制开关在「远程�
     && texts(n).includes('配对手机'));
   assert.ok(pairingCard, '要有配对卡');
   assert.ok(!JSON.stringify(pairingCard).includes('"远程控制"'), '配对卡里不该再有远程控制开关');
-  const remoteCard = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_card'
-    && texts(n).includes('控制别人'));
-  assert.ok(remoteCard, '要有「远程控制」卡');
-  const row = elements(remoteCard).find((n) => n.props && n.props.className === 'dshm_chkRow'
-    && JSON.stringify(n.children || []).includes('"远程控制"'));
-  assert.ok(row, '「远程控制」卡里要有远程控制开关');
-  const box = row.children.find((child) => child && child.props && child.props.type === 'checkbox');
-  await box.props.onChange({ target: { type: 'checkbox', checked: false } });
+  const headingRow = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_headingRow');
+  assert.ok(headingRow, '设置页标题行要在');
+  const btn = elements(headingRow).find((n) => n.type === 'button');
+  assert.ok(btn, '标题行右侧要有远程控制按钮');
+  await btn.props.onClick();
   await settle();
   assert.deepEqual(posts, [{ url: '/toggle', body: { enabled: false } }]);
 });
