@@ -121,23 +121,24 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.163",
+    "version": "0.5.165",
     "kinds": [
       "feature",
-      "fix"
+      "fix",
+      "other"
     ],
     "notes": {
-      "zh-Hans": "- P2P 直连更稳：除了多家测速，还会向路由器要端口映射、识别 IPv6 与 NAT64；UDP 打不通时多试一条加密的 TCP 直连；多条路同时测速，只走最快且稳定的那条。隧道助手升级到 1.1.9。",
-      "zh-Hant": "- P2P 直連更穩：除了多家測速，還會向路由器要連接埠對應、辨識 IPv6 與 NAT64；UDP 打不通時多試一條加密的 TCP 直連；多條路同時測速，只走最快且穩定的那條。隧道助手升級到 1.1.9。",
-      "en": "- P2P direct connections are more robust: in addition to multiple STUN checks, the app now asks the router for a port mapping and recognizes IPv6 and NAT64; when UDP hole punching fails it also tries an encrypted TCP direct path; several paths are measured at once and only the fastest stable one is used. Tunnel helper upgraded to 1.1.9.",
-      "ja": "- P2P ダイレクト接続がより安定しました。複数の STUN に加えてルーターへポート割り当てを要求し、IPv6 と NAT64 も認識します。UDP のホールパンチが失敗した場合は暗号化された TCP ダイレクトも試します。複数の経路を同時に計測し、最も速く安定した経路だけを使います。トンネルヘルパーは 1.1.9 に更新。",
-      "ko": "- P2P 직접 연결이 더 안정적입니다. 여러 STUN 확인 외에도 라우터에 포트 매핑을 요청하고 IPv6 및 NAT64를 인식합니다. UDP 홀 펀칭이 실패하면 암호화된 TCP 직접 경로도 시도합니다. 여러 경로를 동시에 측정해 가장 빠르고 안정적인 경로만 사용합니다. 터널 헬퍼가 1.1.9로 업그레이드되었습니다.",
-      "de": "- P2P-Directverbindungen sind stabiler: Neben mehreren STUN-Anfragen wird ein Port-Mapping vom Router angefordert und IPv6 sowie NAT64 erkannt. Wenn UDP-Hole-Punching scheitert, wird zusätzlich eine verschlüsselte TCP-Direktverbindung versucht. Mehrere Pfade werden gleichzeitig gemessen, genutzt wird nur der schnellste stabile. Tunnel-Helper auf 1.1.9 aktualisiert.",
-      "es": "- Las conexiones directas P2P son más robustas: además de varios STUN, se solicita una asignación de puerto al enrutador y se reconocen IPv6 y NAT64; cuando falla la perforación UDP también se prueba una ruta TCP directa cifrada; varias rutas se miden a la vez y solo se usa la más rápida y estable. Helper de túnel actualizado a 1.1.9.",
-      "fr": "- Les connexions directes P2P sont plus fiables : outre plusieurs STUN, le routeur est interrogé pour un mappage de port et IPv6/NAT64 sont reconnus ; si le perçage UDP échoue, une liaison TCP directe chiffrée est aussi tentée ; plusieurs chemins sont mesurés en parallèle et seul le plus rapide et stable est utilisé. Assistant de tunnel mis à jour en 1.1.9.",
-      "pt": "- As conexões diretas P2P ficaram mais robustas: além de vários STUN, o roteador é consultado por um mapeamento de porta e IPv6/NAT64 são reconhecidos; quando a perfuração UDP falha, uma conexão TCP direta criptografada também é tentada; vários caminhos são medidos ao mesmo tempo e apenas o mais rápido e estável é usado. Helper de túnel atualizado para 1.1.9.",
-      "ru": "- Прямые P2P-соединения стали надёжнее: помимо нескольких STUN запрашивается проброс порта на роутере и распознаются IPv6 и NAT64; если UDP-пробивание не удалось, дополнительно пробуется зашифрованное TCP-соединение; несколько маршрутов измеряются одновременно и используется только самый быстрый стабильный. Помощник туннеля обновлён до 1.1.9.",
-      "tr": "- P2P doğrudan bağlantılar daha sağlam: birkaç STUN sorgusuna ek olarak yönlendiriciden port eşlemesi istenir ve IPv6/NAT64 algılanır; UDP delme başarısız olursa şifreli bir TCP doğrudan yolu da denenir; birden çok yol aynı anda ölçülür ve yalnızca en hızlı kararlı olan kullanılır. Tünel yardımcısı 1.1.9'a yükseltildi."
+      "zh-Hans": "- 设置页的「远程控制」总开关移到卡片标题行，按钮固定显示「开启 / 关闭」。\n- 局域网端口保存后回填实际生效的端口，不再显示 0。\n- 面板去掉控制台页与不再使用的地址栏路由，只保留只读状态页。",
+      "zh-Hant": "- 設定頁的「遠端控制」總開關移到卡片標題列，按鈕固定顯示「開啟 / 關閉」。\n- 儲存區網連接埠後會回填實際生效的連接埠，不再顯示 0。\n- 面板移除控制台頁與不再使用的網址列路由，只保留唯讀狀態頁。",
+      "en": "- The Remote control switch in Settings now sits in the card title row, and its button reads On / Off.\n- After saving the LAN port, the field shows the port actually in effect instead of 0.\n- The panel drops the console page and its unused hash router, leaving a read-only status page.",
+      "ja": "- 設定画面の「リモートコントロール」スイッチをカードのタイトル行へ移動し、ボタンは常に「オン / オフ」と表示します。\n- LAN ポートを保存すると、実際に有効なポートを表示するようになり、0 は表示されません。\n- パネルからコンソールページと未使用のハッシュルーターを削除し、読み取り専用のステータスページだけを残しました。",
+      "ko": "- 설정의 「원격 제어」 스위치를 카드 제목 줄로 옮기고, 버튼은 항상 「켜기 / 끄기」로 표시합니다.\n- LAN 포트를 저장하면 실제로 적용된 포트를 표시하며 더 이상 0을 보여 주지 않습니다.\n- 패널에서 콘솔 페이지와 사용하지 않는 해시 라우터를 제거하고 읽기 전용 상태 페이지만 남겼습니다.",
+      "de": "- Der Schalter „Fernsteuerung“ in den Einstellungen sitzt jetzt in der Titelzeile der Karte; die Schaltfläche zeigt immer „Ein / Aus“.\n- Nach dem Speichern des LAN-Ports zeigt das Feld den tatsächlich wirksamen Port statt 0.\n- Das Panel verliert die Konsolenseite und den ungenutzten Hash-Router; übrig bleibt eine schreibgeschützte Statusseite.",
+      "es": "- El interruptor «Control remoto» de Ajustes pasa a la fila del título de la tarjeta y su botón muestra siempre «Activar / Desactivar».\n- Al guardar el puerto LAN, el campo muestra el puerto que realmente está en uso en lugar de 0.\n- El panel elimina la página de consola y el enrutador de hash sin uso, y deja solo la página de estado de solo lectura.",
+      "fr": "- L’interrupteur « Contrôle à distance » des réglages passe dans la ligne de titre de la carte, et son bouton affiche toujours « Activer / Désactiver ».\n- Après l’enregistrement du port LAN, le champ affiche le port réellement appliqué au lieu de 0.\n- Le panneau supprime la page console et son routeur de hash inutilisé ; il ne reste que la page d’état en lecture seule.",
+      "pt": "- O interruptor « Controle remoto» das Configurações passa para a linha de título do cartão e o botão mostra sempre «Ativar / Desativar».\n- Depois de salvar a porta LAN, o campo mostra a porta realmente em uso em vez de 0.\n- O painel remove a página de console e o roteador de hash sem uso, mantendo apenas a página de status somente leitura.",
+      "ru": "- Переключатель «Удалённое управление» в настройках переехал в строку заголовка карточки, а кнопка всегда показывает «Вкл. / Выкл.».\n- После сохранения LAN-порта поле показывает реально действующий порт, а не 0.\n- Панель лишилась страницы консоли и неиспользуемого хеш-маршрутизатора — осталась только страница состояния в режиме чтения.",
+      "tr": "- Ayarlar’daki «Uzaktan kontrol» anahtarı kartın başlık satırına taşındı ve düğmesi artık her zaman «Aç / Kapat» gösteriyor.\n- LAN bağlantı noktası kaydedildikten sonra alan, 0 yerine gerçekten geçerli olan bağlantı noktasını gösteriyor.\n- Panelden konsol sayfası ve kullanılmayan hash yönlendiricisi kaldırıldı; yalnızca salt okunur durum sayfası kaldı."
     }
   }
 }
