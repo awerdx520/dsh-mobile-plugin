@@ -20,16 +20,12 @@ const assert = require('node:assert/strict');
 const ROOT = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 
-test('网络配置是独立子页：路由表只认语音页，旧地址一律回落首页', () => {
-  // 2026-12-07：承载 hash 路由的控制台页已删除，面板只剩只读状态页；
-  // 路由表仍留在 lib/network-region.ts（将来要再挂本地页时用它），断言改成只看路由表。
+test('面板不再有本地子页路由：控制台页与 hash 路由表都已删除', () => {
+  // 2026-12-07：承载 hash 路由的控制台页删除后，network-region.ts 也没有使用方了，
+  // 一并清掉；面板只剩只读状态页，不再有「刷新停在某一页」的需求。
   const fs = require('node:fs');
   assert.ok(!fs.existsSync(path.join(ROOT, 'React', 'src', 'Console.tsx')), '控制台页已删除');
-  const routes = read('React', 'src', 'lib', 'network-region.ts');
-  // 2026-12-06 需求变更：用户要求只保留自定义中转配置，服务商地区页与服务商配置页从面板
-  // 整体撤掉；地址栏 hash 只记「语音输入」这一独立页，旧地址一律回落首页。
-  assert.ok(routes.includes("voice: 'voice'"), '语音输入页仍按 hash 记');
-  assert.ok(!routes.includes('network/'), '地区 / 服务商页路由已撤掉');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'React', 'src', 'lib', 'network-region.ts')), '路由表已删除');
 });
 
 test('自建中转有「检测」：确认是不是我们的中转、取版本与延迟', () => {

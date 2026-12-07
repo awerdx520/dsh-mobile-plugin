@@ -12,7 +12,6 @@
 
 ## 1. 登记到地区表（它属于国内还是国际）
 
-- `React/src/lib/network-region.ts`
   - `NetworkProvider` 联合类型加这家 id；
   - `PROVIDERS` 加 `{ region: 'cn' | 'global' }`；
   - `ProviderPage` 与 `PAGE_PATHS` 加对应页（如 `cn/xxx`），地址栏 hash 才能落到它那一页。
@@ -41,8 +40,8 @@
 
 - 新建 `React/src/components/XxxPage.tsx`，参照 `CloudflarePage.tsx` / `JdxbPage.tsx`；
   顶部有返回（回它所属的地区页）。
-- 挂载页：控制台页（`Console.tsx`）已在 2026-12-07 删除，面板只剩只读状态页 `Status.tsx`；
-  服务商配置页的入口与 hash 路由表留在 `lib/network-region.ts`，等本地页重新挂载时按它接线。
+- 挂载页：控制台页（`Console.tsx`）与 hash 路由表（`lib/network-region.ts`）已在 2026-12-07
+  删除，面板只剩只读状态页 `Status.tsx`；要在面板里重新挂本地页，得先恢复一层页面外壳。
 - 地区页 `ChinaLinesPage.tsx` / `GlobalLinesPage.tsx` 按 `providersOfRegion` 自动列出，一般不用动。
 
 ## 5. 就绪判定（「配好再出码」靠它）
