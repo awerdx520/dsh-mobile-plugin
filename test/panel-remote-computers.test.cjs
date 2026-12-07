@@ -71,11 +71,8 @@ function helpersFrom(source) {
 
 // 2026-11-17 需求变更：远程电脑从控制台主页抽到独立页（桌面侧边栏电脑图标点开的
 // `/api/relay/panel/remote`），主页不再显示这张卡。共用卡本身不动，手机设备卡也不动。
-test('共用卡只在远程电脑独立页出现一次，控制台不动入站手机设备卡', () => {
-  const home = fs.readFileSync(path.join(SRC, 'Console.tsx'), 'utf8');
-  assert.doesNotMatch(home, /RemoteComputersCard/, '主页不再放远程电脑卡');
-  // 2026-11-20：控制台不再单独往设备卡传「全部吊销」回调（吊销动作收进设备卡自身）。
-  assert.match(home, /<DevicesCard busy=\{busy\} fill \/>/);
+test('共用卡只在远程电脑独立页出现一次', () => {
+  // 控制台页 2026-12-07 删除，主页不存在了；远程电脑独立页仍是这张共用卡的唯一落点。
   const remote = fs.readFileSync(path.join(SRC, 'Remote.tsx'), 'utf8');
   assert.match(remote, /import \{ RemoteComputersCard \} from '\.\/components\/RemoteComputersCard\.tsx'/);
   assert.equal((remote.match(/<RemoteComputersCard \/>/g) || []).length, 1);

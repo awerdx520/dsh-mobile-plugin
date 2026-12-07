@@ -82,8 +82,9 @@ test('连接状态卡里也有「TCP 直连」一行：配了显示已配置+地
   assert.match(card, /panel\.connection\.tcpSet/, '配好了要有「已配置」');
   assert.match(card, /panel\.connection\.tcpOff/, '没配要有「未配置」');
   assert.match(card, /addressBook\??\.manualTcp/, '从地址库的 manualTcp 读这条配置');
-  const consoleSrc = read('React', 'src', 'Console.tsx');
-  assert.match(consoleSrc, /<ConnectionCard[\s\S]*?addressBook=\{addresses\}/, '要把地址库传给连接状态卡');
+  // 控制台页 2026-12-07 删除：地址库现在由只读状态页传给连接状态卡。
+  const statusPage = read('React', 'src', 'Status.tsx');
+  assert.match(statusPage, /<ConnectionCard[\s\S]*?addressBook=\{addresses\}/, '要把地址库传给连接状态卡');
 });
 
 test('连接状态卡的手填地址行挂纯文案提示，引导用户自己清陈旧地址，无自动清理/跳转', () => {

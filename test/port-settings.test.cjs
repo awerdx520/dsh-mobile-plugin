@@ -17,10 +17,7 @@ test('端口设置入口是连接卡端口行的图标按钮，不在顶栏', ()
   assert.match(card, /aria-label=\{t\('panel\.pairing\.portSettingsTitle'\)\}/, '图标有无障碍名称');
   assert.match(card, /<InfoRow label=\{t\('panel\.pairing\.port'\)\}[\s\S]*?onOpenPortSettings[\s\S]*?<\/InfoRow>/,
     '按钮就在局域网端口那一行');
-  const consoleSrc = read('React', 'src', 'Console.tsx');
-  assert.match(consoleSrc, /onOpenPortSettings=\{\(\) => setPortOpen\(true\)\}/, 'Console 把回调接到端口弹窗');
-  // 顶栏那颗文字按钮已经撤掉，别两处各留一个入口。
-  assert.ok(!/<header[\s\S]*?portSettingsTitle[\s\S]*?<\/header>/.test(consoleSrc), '顶栏不再有端口按钮');
+  // 2026-12-07：控制台页删除，端口弹窗入口随之消失（端口在 DSH 设置页网络卡里改）。
 });
 
 test('端口弹窗含局域网口与备用入口口两栏，一次保存三项', () => {
@@ -36,8 +33,8 @@ test('端口弹窗含局域网口与备用入口口两栏，一次保存三项',
 });
 
 test('保存链路把备用入口端口写进 config 白名单字段', () => {
-  const consoleSrc = read('React', 'src', 'Console.tsx');
-  assert.match(consoleSrc, /tunnelIngressPort: ingressPort/, '保存时把备用入口口一起下发');
+  const consoleSrc = read('lib', 'client.js');
+  assert.match(consoleSrc, /patch\.tunnelIngressPort = ingress/, '保存时把备用入口口一起下发');
   const route = read('lib', 'routes', 'control-plane.js');
   assert.match(route, /body\.tunnelIngressPort === 0 \|\| \(body\.tunnelIngressPort >= 1024 && body\.tunnelIngressPort <= 65535\)/,
     '控制面接受 0 或 1024–65535');

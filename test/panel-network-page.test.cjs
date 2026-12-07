@@ -20,14 +20,11 @@ const assert = require('node:assert/strict');
 const ROOT = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 
-test('网络配置是独立子页：用 hash 路由，刷新留在这一页，并隐藏顶部状态栏', () => {
-  // 2026-11-23 需求变更：网络配置拆成三层（主配置页 / 地区页 / 服务商页），路由表搬进
-  // lib/network-region.ts，Console 只按页面状态渲染。
-  const consoleSrc = read('React', 'src', 'Console.tsx');
-  assert.match(consoleSrc, /window\.location\.hash/, '视图要跟地址栏 hash 走');
-  assert.match(consoleSrc, /pageFromHash/, '初始视图由 hash 决定（刷新不丢）');
-  assert.match(consoleSrc, /'hashchange'/, '前进后退 / 手改 hash 要跟着切视图');
-  assert.match(consoleSrc, /page !== 'home' \? null/, '在网络配置这一组页面里不显示顶部状态栏');
+test('网络配置是独立子页：路由表只认语音页，旧地址一律回落首页', () => {
+  // 2026-12-07：承载 hash 路由的控制台页已删除，面板只剩只读状态页；
+  // 路由表仍留在 lib/network-region.ts（将来要再挂本地页时用它），断言改成只看路由表。
+  const fs = require('node:fs');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'React', 'src', 'Console.tsx')), '控制台页已删除');
   const routes = read('React', 'src', 'lib', 'network-region.ts');
   // 2026-12-06 需求变更：用户要求只保留自定义中转配置，服务商地区页与服务商配置页从面板
   // 整体撤掉；地址栏 hash 只记「语音输入」这一独立页，旧地址一律回落首页。
@@ -170,10 +167,9 @@ test('网络配置首页直接铺自定义字段：不再有服务商入口卡�
   assert.match(page, /flex items-center justify-end gap-2 border-t border-border-muted p-3/, '保存栏常显');
 });
 
-test('FRP 断开/重置后刷新 status：回调经 RelayConfigDialog 与 Console 仍在', () => {
+test('FRP 断开/重置后刷新 status：回调仍由 RelayConfigDialog 暴露给外层', () => {
+  // 控制台页 2026-12-07 删除，接线点没了；对话框这边的可选回调保留，将来谁挂谁负责重读 status。
   const config = read('React', 'src', 'components', 'RelayConfigDialog.tsx');
   assert.match(config, /onProviderChanged\?: \(\) => void/, '回调仍由外层传入');
-  const consoleSrc = read('React', 'src', 'Console.tsx');
-  assert.match(consoleSrc, /onProviderChanged=\{\(\) => void loadStatus\(\)\}/, 'Console 收到回调后重读 status');
 });
 

@@ -38,7 +38,8 @@ test('长动态文案不挤塌信息行标签，也不把行高撑爆', () => {
 
 test('卡片内常驻报错不铺大块告警，只占一行状态', () => {
   // 2026-11-20 现场：重启失败一块红框横在配对卡下面，把整卡撑高、排版全乱。
-  for (const file of ['PairingCard.tsx', 'ConnectionCard.tsx', 'InboxCard.tsx']) {
+  // 2026-12-07：InboxCard 随控制台页删除，只剩还在用的两张卡受这条守。
+  for (const file of ['PairingCard.tsx', 'ConnectionCard.tsx']) {
     assert.doesNotMatch(read(`components/${file}`), /<Alert/, `${file} 不该再有铺开的大块告警`);
   }
   const connection = read('components/ConnectionCard.tsx');
@@ -46,25 +47,22 @@ test('卡片内常驻报错不铺大块告警，只占一行状态', () => {
   assert.match(connection, /panel\.pairing\.sidecarRestartFailed/, '失败文案跟在旁挂进程那行');
 });
 
-test('P2P 弹窗对老宿主的缺字段兜底，不白屏', () => {
-  const dialog = read('components/P2PDialog.tsx');
-  assert.match(dialog, /Array\.isArray\(status\?\.candidates\)/, '候选地址缺失时按空数组渲染');
-  assert.doesNotMatch(dialog, /status\.candidates\.(?:length|map)/, '不许直接读可能不存在的字段');
+test('P2P 弹窗已随控制台页删除，不再有直接读候选地址的界面', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  assert.equal(fs.existsSync(path.join(__dirname, '..', 'React', 'src', 'components', 'P2PDialog.tsx')), false,
+    'P2PDialog 已删除');
 });
 
 test('异常走红色感叹号弹窗可复制，更新卡逻辑仍挂在控制台', () => {
   const mark = read('components/IssueMark.tsx');
-  const consoleSrc = read('Console.tsx');
   const connection = read('components/ConnectionCard.tsx');
   // 2026-11-20 用户要求：报错不铺正文，统一收进标签旁的感叹号；点开有全文与复制按钮。
   assert.match(mark, /text-error/, '感叹号是红色');
   assert.match(mark, /<CopyButton/, '弹窗里能一键复制报错');
   assert.match(mark, /issue\.detail/, '复制的是原文');
-  assert.doesNotMatch(consoleSrc, /versionIssues/, '版本对不上的提示随更新卡一起撤掉');
   // 2026-11-24 用户要求：重启 / 检查更新全挪到顶栏后底部空了，固定高度横条撤掉；
   // 组件留着，顶栏按钮的 portal 与版本提示仍挂在它上面。
-  assert.doesNotMatch(consoleSrc, /mt-4 flex h-12 items-center justify-end border-t border-border-muted/, '空横条已撤');
-  assert.doesNotMatch(consoleSrc, /<UpdateCard/, '更新卡组件已删，控制台不再挂它');
   assert.match(connection, /labelExtra=\{[^}]*IssueMark/, '连接状态各行把感叹号挂在标签旁');
   assert.match(connection, /status\.mirror\.ok === false \? <IssueMark/, '会话镜像只在真推送失败（ok===false）挂感叹号，良性跳过不挂');
   // 2026-11-20 用户要求：不可用的长说明不铺在正文，行里只报短状态词，长文进感叹号；复制文案就是「复制」。
@@ -91,42 +89,16 @@ test('主页二维码放大并保留白边，默认隐藏时不渲染 SVG', () =
   assert.match(card, /dangerouslySetInnerHTML=\{\{ __html: pairing\.svg \}\}/);
 });
 
-test('配对与网络面板合成一张无标题整卡：左六放二维码与控件，右四放网络面板', () => {
-  const app = read('Console.tsx');
-  const card = read('components/PairingCard.tsx');
-  // 2026-11-23 用户要求：右列四个控件挪到二维码旁边，空出来的右列装网络面板。
-  // 更新动作仍独占下面一排，不受上面内容高度推动。
-  // 2026-11-24 用户要求：窗口变窄时别过早换行——两列并排的断点从 lg(1024) 降到 880px，窄了靠挤压留白。
-  assert.match(app, /<Card frame="solid"[^>]*>\s*<div className="flex flex-col gap-4 p-4 min-\[880px\]:flex-row min-\[880px\]:gap-6">/, '顶栏是一张整卡，两列同一 flex 行自然等高（880px 起并排）');
-  assert.match(app, /className="min-w-0 min-\[880px\]:w-3\/5">\s*<PairingCard\s+bare/, '左列放二维码与控件');
-  assert.ok(card.includes('ALIGNED_ROWS'), '二维码旁的控件行沿用同一套行高');
-  assert.match(app, /<NetworkPanel status=\{status\} \/>/, '右列装网络面板');
-  // 2026-11-24 用户要求：更新动作挪到顶栏，底部横条空了就撤，组件逻辑照旧。
-  assert.doesNotMatch(app, /mt-4 flex h-12 items-center justify-end border-t border-border-muted/, '底部空横条已撤');
-  assert.doesNotMatch(app, /<UpdateCard/, '更新功能已整体撤掉');
-  assert.doesNotMatch(app, /<PairingCard\s+fill/, '等高开关已撤');
-  assert.match(card, /bare = false/, '配对卡有裸内容模式');
-  assert.doesNotMatch(card, /fill \? 'flex h-full min-h-0 flex-col'/, '不再有 fill 全高分支');
-  // 信息行顶部对齐、跟二维码齐平，多出的高度留在卡片下方；信息行这层不许再垂直居中。
-  assert.match(card, /className="flex min-w-0 flex-1 flex-col"/, '二维码旁的控件列顶部对齐，不靠 justify 拉散');
-  assert.doesNotMatch(card, /flex-1 flex-col justify-/, '信息行不许 justify-around/center 把行拉到中间');
-  assert.doesNotMatch(card, /hscroll|min-w-max/, '信息行自然换行，不再横向滚动截掉标签');
-});
-
-test('整卡左二维码右网络面板：端口与版本搬到连接状态卡，三个开关跟着二维码', () => {
-  const app = read('Console.tsx');
+test('端口与版本搬到连接状态卡，三个开关跟着二维码', () => {
+  // 控制台页 2026-12-07 删除，这条只钉还活着的两处：配对卡与连接状态卡。
   const card = read('components/PairingCard.tsx');
   // 2026-11-23 用户要求：端口与版本两行搬到连接状态卡，开关挪到二维码旁。
   assert.doesNotMatch(card, /moreOpen|panel\.common\.more/, '「其他」弹窗入口已撤');
   assert.doesNotMatch(card, /panel\.update\.runningVersion/, '运行中版本已搬到连接状态卡');
   const connection = read('components/ConnectionCard.tsx');
   assert.match(connection, /panel\.update\.runningVersion/, '运行中版本在连接状态卡');
-  // 版本值现在交给连接状态卡（配对卡不再收 version）。
-  assert.match(app, /<ConnectionCard[\s\S]{0,400}version=\{status\.appVersion \|\| ''\}/, '版本值传给连接状态卡');
   assert.match(card, /<PairingPolicyRows[\s\S]{0,200}onChangeControlReport/, '自动上报回调交给二维码旁的控件');
   assert.doesNotMatch(card, /onOpenSelfCheck|onOpenConfig|DownloadAppButton/, '网络配置、检查网络、下载 APP 都不在配对卡');
-  assert.match(app, /keepApplyError: true/, '配置保存回填宿主状态，开关点下即变');
-  assert.match(app, /if \(payload\.applyError\) \{[\s\S]{0,80}notify\('error'/, '下发失败仍按原口径报错，不说成已成功');
 });
 
 test('两处都能点开「看大图」弹窗，放大版仍是同一份 SVG 且不改默认隐藏', () => {
@@ -159,9 +131,8 @@ test('两处都能点开「看大图」弹窗，放大版仍是同一份 SVG 且
 
 test('引导页与主页都在隧道段临期前续一次码，且排的是下一拍而不是轮询', () => {
   const page = read('Onboarding.tsx');
-  const app = read('Console.tsx');
-  // 两处同一套写法：读这一版码的 `expiresAt`，排一个定时器，到点重取一次。
-  for (const [name, text] of [['Onboarding.tsx', page], ['Console.tsx', app]]) {
+  // 控制台页 2026-12-07 删除，续码只剩引导页这一处。
+  for (const [name, text] of [['Onboarding.tsx', page]]) {
     assert.match(text, /const wait = pairingRenewIn\(pairing\)/, `${name} 要按这一版码的隧道段排下一拍`);
     assert.match(
       text,
@@ -175,15 +146,8 @@ test('引导页与主页都在隧道段临期前续一次码，且排的是下�
       `${name} 不许把续码做成轮询：每两分钟开一个没人扫的配对窗口，助手那边是实打实的开销`,
     );
   }
-  // 主页只在远程控制开着时续：关着的时候宿主对这条路由回 409。
-  assert.match(app, /if \(!status\?\.enabled\) return[\s\S]{0,120}pairingRenewIn\(pairing\)/);
-  // 续码失败要留着屏幕上那张：`loadPairing` 失败会把码清掉换成一句报错，而背景续码时
-  // 屏幕上那张的局域网与中转两段仍然能扫，换成报错只会让人以为码坏了。
-  assert.match(
-    app,
-    /const renewPairing = useCallback\(async \(\) => \{[\s\S]{0,200}catch \{[\s\S]{0,120}\}[\s\S]{0,40}\}, \[\]\)/,
-    '主页的续码要走一份不清码的取法',
-  );
+  // 主页那一套（开着才续、续码失败保留旧码）随控制台页 2026-12-07 一起删除；
+  // 面板只剩只读状态页与引导页，上面几条就是现在的全部续码入口。
 });
 
 test('续码间隔按隧道段的 expiresAt 算，没有隧道段就不排', async () => {

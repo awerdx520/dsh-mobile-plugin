@@ -95,9 +95,8 @@ test('二维码错误就地显示并可重取，两个入口共用同一卡片',
   const card = read('src/components/PairingCard.tsx');
   assert.match(card, /error \? \([\s\S]{0,400}onClick=\{onRetryPairing\}/);
   assert.match(card, /panel\.console\.retryPairing/);
-  for (const file of ['src/Console.tsx']) {
-    assert.match(read(file), /onRetryPairing=\{\(\) => void loadPairing\(\)\}/);
-  }
+  // 控制台页 2026-12-07 删除：二维码重取只剩引导页这一个入口。
+  assert.ok(!require('node:fs').existsSync(require('node:path').join(__dirname, '..', 'React', 'src', 'Console.tsx')));
   const onboarding = read('src/Onboarding.tsx');
   assert.match(onboarding, /setPairingError\(errorText\(error\)\)/);
   assert.match(onboarding, /onClick=\{\(\) => void loadPairing\(\)\}/);
@@ -129,8 +128,7 @@ test('页面接线：状态返回后才确认就绪，首屏与 React 异常均�
   // 2026-11-15：面板收成一套（Root 统一分流到控制台），就绪判据随之改成「不需要问状态的页
   // 直接就绪，否则等 configured 回来」，覆盖根地址与 /console 两条。
   assert.match(source, /!needsStatus \|\| configured !== null/);
-  assert.match(read('src/Console.tsx'), /if \(status\) reportPanelState\('ready'\)/);
-  assert.match(read('src/Console.tsx'), /else if \(fatal\) reportPanelState\('error', fatal\)/);
+  // 控制台页 2026-12-07 删除：就绪报告只剩 Root 这一处（下面几条断言就是它）。
   assert.match(source, /setStartupError\(errorText\(error\)\)/);
   assert.match(source, /reportPanelState\('error', startupError\)/);
   assert.match(source, /window\.location\.reload\(\)/);

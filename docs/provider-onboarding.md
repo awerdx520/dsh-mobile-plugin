@@ -41,8 +41,8 @@
 
 - 新建 `React/src/components/XxxPage.tsx`，参照 `CloudflarePage.tsx` / `JdxbPage.tsx`；
   顶部有返回（回它所属的地区页）。
-- `React/src/Console.tsx`：import 它，在 hash 路由里加一条 `page === 'cn/xxx'` 的渲染。
-  `openProvider` / `backToRegion` 是通用的，不用改。
+- 挂载页：控制台页（`Console.tsx`）已在 2026-12-07 删除，面板只剩只读状态页 `Status.tsx`；
+  服务商配置页的入口与 hash 路由表留在 `lib/network-region.ts`，等本地页重新挂载时按它接线。
 - 地区页 `ChinaLinesPage.tsx` / `GlobalLinesPage.tsx` 按 `providersOfRegion` 自动列出，一般不用动。
 
 ## 5. 就绪判定（「配好再出码」靠它）

@@ -89,8 +89,7 @@ test('控制面路由清单完整（解析条数下限防正则失效）', () =>
     '/api/relay/panel/setup',
     '/api/relay/panel/settings',
     // 调试页 /api/relay/panel/debug 2026-11-17 删除，不再注册。
-    // 控制台那一窗：同一份 HTML，全是配置。
-    '/api/relay/panel/console',
+    // 控制台那一窗 2026-12-07 删除：配置全部搬进 DSH 设置页，面板不再画那一版主页。
     // 只读状态页：同一份 HTML，点手机图标进来的那一窗。
     '/api/relay/panel/status',
     // 远程电脑独立页：同一份 HTML，点电脑图标进来的那一窗。
@@ -1226,14 +1225,15 @@ test('变异：把下发失败吞掉会被总开关守卫拒绝', async () => {
   ));
   await assert.rejects(toggleContract(registerRoutes), assert.AssertionError);
 });
-test('面板总开关读 applyError 报失败，不弹成功提示', () => {
-  const app = fs.readFileSync(path.join(__dirname, '..', 'React', 'src', 'Console.tsx'), 'utf8');
-  const at = app.indexOf('const toggle = (enabled: boolean)');
-  assert.notEqual(at, -1);
-  const body = app.slice(at, app.indexOf('const restartSidecar', at));
-  assert.match(body, /keepApplyError: true/, '总开关必须自己读 applyError，不能让通用请求直接抛掉');
-  assert.match(body, /payload\.applyError/, '下发失败要据此改走失败提示');
-  assert.match(body, /panel\.shell\.toggleApplyFailed/, '失败提示不是「已启用/已停用」那种成功回执');
+test('设置页总开关读 applyError 报失败，不弹成功提示', () => {
+  // 2026-12-07：总开关从面板控制台（已删除）搬进 DSH 设置页，这条守卫跟着换落点。
+  const app = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8');
+  const at = app.indexOf('async function toggleRemote');
+  assert.notEqual(at, -1, '设置页要留着总开关的写入口');
+  const body = app.slice(at, app.indexOf('async function saveReport', at));
+  assert.match(body, /next\.applyError/, '下发失败要据此改走失败提示');
+  assert.match(body, /advSaveFailed/, '失败提示不是「已开启」那种成功回执');
+  assert.ok(!/setReportNote\(t\('remoteOn'\)\)/.test(body), '不许回一句成功');
 });
 
 test('自检把回环判据交给共用记账，且判定变化才触发重报', () => {

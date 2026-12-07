@@ -97,55 +97,9 @@ test('PLUG-30 合约变更：FRP 改独立「导入」弹窗，保存即时启�
   assert.ok(!/<FrpImportDialog/.test(dialog), '父窗不再渲染解析式导入弹窗');
 });
 
-async function consoleEnvironment(overrides = {}) {
-  const calls = [];
-  const api = {
-    pairingRenewIn: () => null, errorText: (error) => error.message,
-    // Console 会读港口的冲突原因决定要不要弹兜底引导，这里给「没有待处理问题」。
-    lanFallbackReason: () => '',
-    apiGet: async (url) => { calls.push(['get', url]); return url.includes('status') ? STATUS : url.includes('addresses') ? BOOK : {}; },
-    apiPost: async (url, body) => { calls.push(['post', url, body]); return STATUS; },
-    importFrp: async () => { calls.push(['import']); return { ok: true, status: { running: true, error: '', remoteAddress: 'example.com:6000' } }; },
-    stopFrp: async () => { calls.push(['stop']); return { ok: true }; }, ...overrides,
-  };
-  const env = component('Console.tsx', 'Console', { './lib/api.ts': api });
-  env.render(); env.flush(); await settle();
-  let tree = env.render(); env.flush(); await settle(); tree = env.render();
-  return { env, calls, tree };
-}
-// 2026-11-23 需求变了：FRP 是独立一条线路，导入只写自己的 `frpUrl`，不再借保存去改
-// 「TCP 直连」那一格。这条守卫跟着改成「保存只写配置、且不再顺带触发导入」。
-test('PLUG-25/30 保存只写用户填的配置，FRP 导入不再顺带改 TCP 直连', runtimeOptions, async () => {
-  const { env, calls, tree } = await consoleEnvironment();
-  nodes(tree, 'RelayConfigDialog')[0].props.onSave({ manualTcpUrl: 'example.com:22' });
-  await settle();
-  const posted = calls.find((row) => row[0] === 'post' && row[1] === '/api/relay/config');
-  assert.equal(posted[2].manualTcpUrl, 'example.com:22', '手填的 TCP 目标原样保存');
-  assert.equal(calls.filter((row) => row[0] === 'import').length, 0, '保存不再顺带导入 FRP');
-  nodes(env.render(), 'RelayConfigDialog')[0].props.onSave({ manualTcpUrl: 'example.com:6001' });
-  await settle();
-  assert.equal(calls.filter((row) => row[0] === 'post' && row[1] === '/api/relay/config').at(-1)[2].manualTcpUrl, 'example.com:6001', '手改目标必须保留');
-  nodes(env.render(), 'ConnectionCard')[0].props.onStopFrp();
-  await settle();
-  assert.equal(calls.filter((row) => row[0] === 'stop').length, 1);
-});
-test('PLUG-34 地址失败单独显示并复用重试，成功空清单清错误', runtimeOptions, async () => {
-  let fail = true;
-  const { env } = await consoleEnvironment({ apiGet: async (url) => {
-    if (url.includes('status')) return STATUS;
-    if (url.includes('addresses')) { if (fail) throw new Error('address error'); return BOOK; }
-    return {};
-  } });
-  let tree = env.render();
-  const config = nodes(tree, 'RelayConfigDialog')[0];
-  config.props.onRetryAddresses(); await settle(); tree = env.render();
-  assert.equal(nodes(tree, 'RelayConfigDialog')[0].props.addressError, 'address error');
-  fail = false;
-  nodes(tree, 'RelayConfigDialog')[0].props.onRetryAddresses(); await settle(); tree = env.render();
-  assert.equal(nodes(tree, 'RelayConfigDialog')[0].props.addressError, '');
-  assert.equal(nodes(tree, 'RelayConfigDialog')[0].props.addressBook.public.length, 0);
-});
-
+// 2026-12-07：面板控制台页删除（配置集中到 DSH 设置页），这两条靠挂载 Console 才能跑的
+// 交互守卫（保存只写配置 / 地址失败重试）随之失去落点；保存与地址重试的现行为由设置页
+// 客户端承担，相关源码守卫在 test/port-settings.test.cjs 与 test/panel-* 里。
 test('PLUG-31 实际目的地、自建说明和默认开关均来自现有状态', runtimeOptions, () => {
   const env = component('components/PairingCard.tsx', 'PairingPolicyRows');
   const props = { status: { ...STATUS, relayUrl: 'https://private.example', controlReportTargetUrl: 'https://directory.example/findme' }, busy: '' };

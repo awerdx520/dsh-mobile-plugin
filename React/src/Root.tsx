@@ -6,16 +6,15 @@
  * 强制主页、`/panel/status` 进只读状态页、`/panel/remote` 进远程电脑页。原先还有
  * `/panel/debug` 调试页，2026-11-17 删除。
  *
- * **主页只有控制台这一版**（`Console.tsx`）：原先另有一版网页设置页（`App.tsx`），
- * 2026-11-15 收成一套，根地址与各入口统一进控制台。认后缀用 `endsWith`：这一页可能挂在
- * 反代给的子路径下，前缀变了不该把几条路弄丢。
+ * 2026-12-07：控制台页（`Console.tsx`）删除——配置已全部搬进 DSH 设置页，面板不再画
+ * 那一版主页；根地址、`/console`、`/settings` 与引导走完后统一进只读状态页（`Status.tsx`）。
+ * 认后缀用 `endsWith`：这一页可能挂在反代给的子路径下，前缀变了不该把几条路弄丢。
  */
 // 首屏状态请求结束后才报告就绪；失败显示原因、重启建议与重新载入入口。
 import { Button } from '@appica/ui-react/button'
 import { Spinner } from '@appica/ui-react/spinner'
 import { useEffect, useState } from 'react'
 
-import { Console } from './Console.tsx'
 import { Im } from './Im.tsx'
 import { Onboarding } from './Onboarding.tsx'
 import { Remote } from './Remote.tsx'
@@ -27,8 +26,8 @@ import { t } from './lib/i18n/index.ts'
 /**
  * 分流：走引导还是进控制台。
  *
- * - `.../api/relay/panel`、`.../api/relay/panel/console`
- *                                   问宿主，`status.onboarded` 或 `status.enabled` 为真就进控制台。
+ * - `.../api/relay/panel`、`.../api/relay/panel/console`、`.../api/relay/panel/settings`
+ *                                   问宿主，`status.onboarded` 或 `status.enabled` 为真就进状态页。
  *   宿主说了算（标志落在 relay.json 里），不用 localStorage——换个浏览器、清一次缓存都不该
  *   让引导重来一遍。`enabled` 也算「配过了」：老机器升级上来时 relay.json 里没有那个键，
  *   它们本来就在正常用。
@@ -124,7 +123,7 @@ export function Root() {
 
   if (forcedIm) return <Im />
 
-  if (forcedSetup) return entered ? <Console /> : <Onboarding onDone={() => setEntered(true)} />
+  if (forcedSetup) return entered ? <Status /> : <Onboarding onDone={() => setEntered(true)} />
 
   if (configured === null) {
     return (
@@ -136,5 +135,5 @@ export function Root() {
   }
 
   if (!configured && !entered) return <Onboarding onDone={() => setEntered(true)} />
-  return <Console />
+  return <Status />
 }

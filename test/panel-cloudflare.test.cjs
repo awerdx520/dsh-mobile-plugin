@@ -38,48 +38,20 @@ test('ConnectionCard 在 TCP 行下面新起一行 Cloudflare 兜底，带「管
   assert.match(card, /t\('panel\.(cf|tailcat)\.manage'\)|panel\.cloudflare\.manage/, '「管理」按钮文案走字典');
 });
 
-test('CloudflarePanel 有开关，开→start、关→stop，请求中禁用', () => {
-  const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
-  assert.match(panel, /from '@appica\/ui-react\/switch'/, '复用现有的 Switch 组件，别另造一个');
-  assert.match(panel, /<Switch/, '要渲染 Switch');
-  assert.match(panel, /next \? await cloudflareStart\(\) : await cloudflareStop\(\)/, '开走 start、关走 stop');
-  assert.match(panel, /setBusy\(true\)/, '请求开始置忙');
-  assert.match(panel, /setBusy\(false\)/, '请求结束清忙');
-  assert.match(panel, /disabled=\{disabled\}/, '开关的禁用态要接上');
-  assert.match(panel, /const disabled = busy \|\| cf\?\.available === false/, '忙 / 未安装时禁用开关');
-});
-
-test('CloudflarePanel 状态行复用 InfoRow / 状态点，从传入的 status.cloudflare 读', () => {
-  const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
-  assert.match(panel, /InfoRow/, '状态行复用现有的 InfoRow');
-  assert.match(panel, /ToneValue/, '状态值复用现有的状态点组件');
-  assert.match(panel, /status\.cloudflare/, '状态从传入的 status.cloudflare 读');
-  assert.match(panel, /panel\.cloudflare\.available/, '要有「可用」态');
-  assert.match(panel, /panel\.cloudflare\.running/, '要有「运行中」态');
-  assert.match(panel, /panel\.cloudflare\.error/, '要有「错误 / 连不上」态');
-  assert.match(panel, /panel\.cloudflare\.url/, '运行中要能显示当前地址');
-  assert.match(panel, /cf\.running/, '运行态按 cf.running 判');
-  assert.match(panel, /cf\.error/, '错误态按 cf.error 判');
-  assert.match(panel, /cf\?\.waitingForPort && status\.lan\?\.error \? apiMessageText\(status\.lan\.error\)/, '等端口时带出局域网真实错误（经本地化）');
+test('Cloudflare 管理组件已随控制台页删除，接口契约仍由 api.ts 提供', () => {
+  // 2026-12-07：控制台页删除后，CloudflarePanel / CloudflareDialog 都没有挂载点了，
+  // 一并清掉；开关与请求逻辑改由 DSH 设置页的 client.js 承担。
+  for (const gone of ['CloudflarePanel.tsx', 'CloudflareDialog.tsx']) {
+    assert.equal(fs.existsSync(path.join(ROOT, 'React', 'src', 'components', gone)), false, `${gone} 已删除`);
+  }
+  const routes = read('lib', 'routes', 'control-plane.js');
+  assert.match(routes, /'\/api\/cloudflare\/start'/, '宿主启停路由保留，移动端与其它客户端仍可用');
+  assert.match(routes, /'\/api\/cloudflare\/stop'/, '停止路由同样保留');
 });
 
 test('连接卡的 Cloudflare 行在等待端口时也带出局域网错误', () => {
   const card = read('React', 'src', 'components', 'ConnectionCard.tsx');
   assert.match(card, /cloudflare\?\.waitingForPort && status\.lan\?\.error \? \{ detail: apiMessageText\(status\.lan\.error\) \}/);
-});
-
-test('CloudflarePanel 失败按现有方式在行下给红字提示', () => {
-  const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
-  assert.match(panel, /error \? <p className="text-xs text-error">\{error\}<\/p> : null/, '失败沿用现有的红字提示');
-  assert.match(panel, /errorText\(err\)/, '网络层错误也要变成一句人话');
-  assert.match(panel, /replyErrorText\(reply, t\('panel\.cloudflare\.error'\)\)/, '回包里的失败原因经本地化后透出来');
-});
-
-test('CloudflareDialog 只做窗口外壳，内容交给共用的 CloudflarePanel', () => {
-  const dialog = read('React', 'src', 'components', 'CloudflareDialog.tsx');
-  assert.match(dialog, /import \{ CloudflarePanel \} from '\.\/CloudflarePanel\.tsx'/, '内容来自共用组件');
-  assert.match(dialog, /<CloudflarePanel status=\{status\} onChanged=\{onChanged\} \/>/, '弹窗只把状态与回调传下去');
-  assert.doesNotMatch(dialog, /cloudflareStart|cloudflareStop/, '开关与请求逻辑只在 CloudflarePanel 一份');
 });
 
 test('网络配置弹窗不再重复一份 Cloudflare 开关', () => {
@@ -88,11 +60,13 @@ test('网络配置弹窗不再重复一份 Cloudflare 开关', () => {
   assert.doesNotMatch(dialog, /cloudflareStart|cloudflareStop/, '网络配置弹窗不再直接调 Cloudflare 接口');
 });
 
-test('Console 挂上 CloudflareDialog 并把 onManageCloudflare 传给 ConnectionCard', () => {
-  const src = read('React', 'src', 'Console.tsx');
-  assert.match(src, /import \{ CloudflareDialog \}/, '要引入 CloudflareDialog');
-  assert.match(src, /onManageCloudflare=\{/, '连接卡要接上打开弹窗的回调');
-  assert.match(src, /<CloudflareDialog[\s\S]*?open=\{cloudflareOpen\}/, '要渲染 CloudflareDialog');
+test('控制台页已删除：Cloudflare 管理入口只剩设置页那一份', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  assert.ok(
+    !fs.existsSync(path.join(__dirname, '..', 'React', 'src', 'Console.tsx')),
+    '控制台页 2026-12-07 删除，Cloudflare 开关只在 DSH 设置页',
+  );
 });
 
 test('api.ts 提供 cloudflareStart / cloudflareStop，打对路径，并给状态类型', () => {

@@ -88,8 +88,8 @@ test('更新入口整体撤掉：组件、客户端与领域表都不在', () =>
   ]) {
     assert.ok(!fs.existsSync(path.join(root, gone)), `${gone} 已随更新功能删除，别再回来`);
   }
-  const app = fs.readFileSync(path.join(root, 'Console.tsx'), 'utf8');
-  assert.doesNotMatch(app, /UpdateCard|versionIssues/, '控制台不再挂更新卡，也没有版本对不上的提示');
+  // 控制台页 2026-12-07 删除，整页都不在了：更新卡与版本对不上的提示自然也没有落脚处。
+  assert.ok(!fs.existsSync(path.join(root, 'Console.tsx')), '控制台页已删除，别再回来');
   const pairing = fs.readFileSync(path.join(root, 'components', 'PairingCard.tsx'), 'utf8');
   assert.doesNotMatch(pairing, /AutoUpdateSection/, '配对卡右列不再有自动更新开关');
   const update = fs.readFileSync(path.join(root, 'lib', 'i18n', 'messages', 'update.ts'), 'utf8');

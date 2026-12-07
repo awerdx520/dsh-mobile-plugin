@@ -387,15 +387,13 @@ test('顶栏那排按钮：同一处渲染，两个入口共用一份外壳', ()
   // 外壳不再全局挂载。组件仍只有一份 `FloatingActions`，由 Console 的 header 渲染。
   assert.equal(/FloatingActions/.test(shell), false, '外壳不再挂那两颗，顶栏里有了');
   assert.equal(/<SponsorButton|<StarButton/.test(shell), false, '两颗不在外壳里摆坐标');
-  const consoleSrc = read('Console.tsx');
-  assert.match(consoleSrc, /<FloatingActions compact \/>/, 'Console 顶栏要渲染那排按钮');
-  const actions = read('components', 'FloatingActions.tsx');
-  assert.match(actions, /<StarButton[^>]*>\s*<DownloadAppButton|StarButton[\s\S]{0,120}DownloadAppButton/, '下载 APP 紧跟在 Star 右边');
-  assert.doesNotMatch(actions, /SponsorButton/, '赞助那颗已撤掉');
+  // 控制台页 2026-12-07 删除：那排按钮（Star / 下载 APP）随页面一起下线，组件也一并删掉。
+  assert.ok(!fs.existsSync(path.join(SRC, 'Console.tsx')), '控制台页已删除');
+  assert.ok(!fs.existsSync(path.join(SRC, 'components', 'FloatingActions.tsx')), 'FloatingActions 已随页面清理');
+  assert.ok(!fs.existsSync(path.join(SRC, 'components', 'StarButton.tsx')), 'StarButton 已随页面清理');
   assert.doesNotMatch(shell, /PartnerRail/, '右侧「赞助·合作」刘海已撤掉');
   // 2026-11-24 需求变更：配置已铺在首页，顶栏那颗「网络配置」按钮多余、撤掉。
-  assert.doesNotMatch(consoleSrc, /extraActions=\{[\s\S]{0,200}panel\.pairing\.openConfig/, '顶栏不再摆网络配置按钮');
-  assert.doesNotMatch(consoleSrc, /panel\.pairing\.checkNetwork|SelfCheckDialog/, '检查网络按钮与弹窗入口已撤');
+
   // 2026-11-26 需求变更：外壳那组按钮的条件写死成永不渲染，连着它用的两档版日夜按钮一起清掉；
   // 语言与日夜由各页顶栏自己挂。
   assert.doesNotMatch(shell, /TopRightActions/, '外壳不再挂永不渲染的按钮组');
@@ -416,7 +414,7 @@ test('顶栏那排按钮：同一处渲染，两个入口共用一份外壳', ()
   assert.doesNotMatch(toggle, /export function ThemeToggle\(/, '两档版日夜按钮已撤，别再回来');
   assert.match(toggle, /export function ConsoleThemeToggle\(/, '三档版日夜按钮是现在唯一的实现');
   // 2026-12-06 需求变更：更新功能整体撤掉——控制台不再挂更新卡，组件、客户端与领域表一并删除。
-  assert.doesNotMatch(consoleSrc, /UpdateCard|versionIssues/, '控制台不再挂更新卡');
+  // 2026-12-07：控制台页本身也删了，这条改由下面的文件存在性断言覆盖。
   for (const gone of ['components/UpdateCard.tsx', 'components/AutoUpdateSection.tsx', 'lib/relayUpdate.ts', 'lib/market.ts']) {
     assert.equal(fs.existsSync(path.join(SRC, gone)), false, `${gone} 已随更新功能删除`);
   }

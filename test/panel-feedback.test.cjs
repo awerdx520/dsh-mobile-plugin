@@ -139,7 +139,8 @@ test('面板不再有「我的反馈」历史入口与弹窗（2026-11-21 用户
     assert.equal(fs.existsSync(path.join(SRC, name)), false, `${name} 应已删除`);
   }
   assert.doesNotMatch(source('Shell.tsx'), /FeedbackInbox/, '外壳不该再挂反馈弹窗');
-  assert.doesNotMatch(source('components/FloatingActions.tsx'), /FeedbackButton/, '控制台顶栏不该再有反馈入口');
+  assert.equal(fs.existsSync(path.join(__dirname, '..', 'React', 'src', 'components', 'FloatingActions.tsx')), false,
+    '控制台顶栏已随页面删除，反馈入口不会再回来');
   assert.doesNotMatch(source('Onboarding.tsx'), /FeedbackButton|rememberFeedbackThread/, '引导页不该再有反馈历史入口');
   assert.doesNotMatch(source('components/IssueMark.tsx'), /FeedbackButton|rememberFeedbackThread/, '报错卡片不该再连反馈历史');
   assert.doesNotMatch(source('lib/i18n/index.ts'), /FEEDBACK/, '字典不该再登记反馈历史文案');

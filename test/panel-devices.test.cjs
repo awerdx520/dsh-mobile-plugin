@@ -33,7 +33,8 @@ const devices = read('components', 'DevicesCard.tsx');
 // 准入开关住在「配对与二维码」卡的「配对策略」那一行（2026-11-02 从「连接状态」与「网络配置」
 // 两处合并过来）—— 所以这条守卫读的是 PairingCard。
 const policy = read('components', 'PairingCard.tsx');
-const app = read('Console.tsx');
+// 2026-12-07：面板控制台页删除，写入口搬到 DSH 设置页客户端。
+const client = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8');
 const api = read('lib', 'api.ts');
 const dict = read('lib', 'i18n', 'messages', 'devices.ts');
 
@@ -141,24 +142,16 @@ test('「允许新设备绑定」开关：读 status.pairingPolicy，写 /api/re
   assert.ok(!/useState<boolean>\(/.test(policy), '开关里不许有 useState 副本：取值只有宿主那一份');
   assert.match(policy, /onChangePolicy\(next \? 'code' : 'deny'\)/, '勾选映射到 code / deny');
 
-  // 面板一侧：写的是同一份配置，回来的 status 顶掉旧的（四个保存点共用 postConfig 入口）。
-  assert.match(app, /const savePolicy = \(pairingPolicy: PairingPolicy\)/, '面板要有写 pairingPolicy 的入口');
-  assert.match(app, /postConfig\(\{ pairingPolicy \}/, '写回走统一的 /api/relay/config 入口');
-  assert.match(app, /setStatus\(payload\)/, '写回后用宿主回的 status 顶掉旧的');
-  // 不许再存一份「允许不允许」的状态：那会和轮询回来的 pairingPolicy 各说各的。
-  assert.ok(!/useState<boolean>\(.*[Aa]llow/.test(app), '面板上不许再存一份「允许新设备绑定」');
+  // 设置页一侧：写的是同一份配置，回来的 status 顶掉旧的。
+  assert.match(client, /async function savePairingPolicy/, '设置页要有写 pairingPolicy 的入口');
+  assert.match(client, /postJson\('\/config', \{ pairingPolicy: allowed \? 'code' : 'deny' \}\)/, '写回走统一的 /api/relay/config 入口');
+  assert.match(client, /setStatus\(next\)/, '写回后用宿主回的 status 顶掉旧的');
+  assert.ok(!/useState<boolean>\(.*[Aa]llow/.test(client), '设置页上不许再存一份「允许新设备绑定」');
 });
 
 test('准入开关只留在配对卡的「配对策略」那行，一行标签 + 一颗开关', () => {
   // 原来它一屏有两颗（连接状态里一颗、网络配置弹窗里一颗），改哪颗才算得猜；现在只留一处。
-  // 2026-11-15：面板收成控制台一版，老版那套两栏 `<aside>` 布局已下线，这里改钉控制台
-  // 自己的编排——二维码一张横贯整行，其余卡片接在下面，整页滚动不做单栏 sticky。
-  assert.ok(app.indexOf('<PairingCard') > 0, '配对卡要渲染');
-  assert.ok(app.indexOf('<PairingCard') < app.indexOf('<ConnectionCard'), '二维码排在连接状态前面（重要的事先出现）');
-  assert.ok(app.indexOf('<ConnectionCard') > 0, '连接状态卡要渲染');
-  assert.ok(app.indexOf('<InboxCard') > app.indexOf('<ConnectionCard'), '收件文件排在连接状态之后');
-  assert.ok(/columns-1[^"]*md:columns-2/.test(app), '卡片走瀑布式几列自己铺开，整页滚动');
-  assert.ok(!/PairingPolicyCard/.test(app), '那张独立的准入卡已经删了，别再加回来');
+  // 2026-12-07：控制台页删除，卡片编排归只读状态页；这里只钉「准入开关只有配对卡这一处」。
 
   // 「远程控制」已搬到配对卡右列（允许配对下面）；连接状态卡里不再有开关。
   const connection = read('components', 'ConnectionCard.tsx');

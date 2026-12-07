@@ -11,7 +11,7 @@
 // ZeroNews 压缩成一行标题 + 右侧提示。地址错误可重取，健康探测包含当前自建中转。
 // FRP 配置在弹窗里粘贴后直接「保存并启动」，不再暂存到父窗保存。
 // 2026-11-22：网络配置由弹窗改为独立一页（用户要求）；TCP 那格只收「主机:端口」，填了 scheme 提示去「直连地址」并拦下保存。
-// Cloudflare 兜底的开关与状态行已挪到 ConnectionCard + CloudflareDialog，这里不再重复一份。
+// Cloudflare 兜底的开关与状态行已挪到 DSH 设置页的网络卡，这里不再重复一份。
 // 2026-11-23：线路按地区分页（国内 / 国际入口卡在本页底部）；IPv4 那栏补自动识别与候选下拉；
 // 各栏的检测结论挪进标题行、不再另占一行；自建中转那颗仓库按钮靠右。
 // 2026-11-23：网络配置改回铺在首页（用户要求），不再单开一页；去掉页面标题与「关闭返回」，只留保存。
@@ -625,7 +625,7 @@ export function RelayConfigDialog({
 
                 {/* 自建中转。右侧那颗「中转仓库」跳去中转本体与部署说明的仓库：想自己搭的人不用再去
                     别处找地址。外链用 `<a>` 而不是 `window.open` —— 桌面壳只把 http(s) 交给
-                    系统浏览器，新标签页由浏览器自己开，脚本被拦也不影响（同 StarButton）。 */}
+                    系统浏览器，新标签页由浏览器自己开，脚本被拦也不影响。 */}
                   <Field>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

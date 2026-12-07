@@ -11,14 +11,14 @@ const path = require('node:path');
 
 const SRC = path.join(__dirname, '..', 'React', 'src');
 const actions = fs.readFileSync(path.join(SRC, 'components', 'PanelWindowActions.tsx'), 'utf8');
-const consolePage = fs.readFileSync(path.join(SRC, 'Console.tsx'), 'utf8');
 const remotePage = fs.readFileSync(path.join(SRC, 'Remote.tsx'), 'utf8');
 const shell = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8');
 
 const TYPE = 'dsh-mobile-plugin:panel-action';
 
-test('窗口按钮画在页面里：两页都接了，按钮走统一组件', () => {
-  for (const [name, source] of [['Console', consolePage], ['Remote', remotePage]]) {
+test('窗口按钮画在页面里：远程电脑页接着，按钮走统一组件', () => {
+  // 控制台页 2026-12-07 删除，窗口按钮只剩远程电脑页这一个落点。
+  for (const [name, source] of [['Remote', remotePage]]) {
     assert.match(source, /import \{ PanelWindowActions \} from '\.\/components\/PanelWindowActions\.tsx'/, `${name} 要接窗口按钮组件`);
     assert.match(source, /<PanelWindowActions \/>/, `${name} 顶栏要渲染窗口按钮`);
   }

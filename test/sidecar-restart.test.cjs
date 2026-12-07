@@ -90,7 +90,7 @@ test('重启 sidecar 的面板按钮已随更新功能撤掉，宿主路由保�
   // 面板里不再有任何重启 sidecar 的按钮；宿主路由保留，移动端的 Sidecar 自动重启仍靠它。
   const routes = read(path.join(PKG_DIR, 'lib', 'routes', 'control-plane.js'))
   assert.match(routes, /'\/api\/relay\/restart-sidecar'/, '宿主仍要提供重启路由')
-  const app = read(path.join(PKG_DIR, 'React', 'src', 'Console.tsx'))
+  const app = read(path.join(PKG_DIR, 'React', 'src', 'Status.tsx'))
   assert.match(app, /<Alert variant="error">/, '状态读取失败仍要显式标红')
 
   // 2026-12-06 需求变更：更新功能整体撤掉——面板里不再有任何重启 sidecar 的按钮，

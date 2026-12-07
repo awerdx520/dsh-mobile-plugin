@@ -12,10 +12,10 @@ import { ToastProvider, Toaster } from '@appica/ui-react/toast'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
-import { Console } from '../Console.tsx'
 import { Im } from '../Im.tsx'
 import { Onboarding } from '../Onboarding.tsx'
 import { Shell } from '../Shell.tsx'
+import { Status } from '../Status.tsx'
 import { usePanelLanguage } from '../lib/i18n/use-language.ts'
 import { watchShellTheme } from '../lib/shell-theme.ts'
 import { installDemoHost } from './host.ts'
@@ -59,10 +59,10 @@ function OnboardingScene() {
   return <Onboarding onDone={() => setEntered(true)} />
 }
 
-/** 控制台那一幕：与 `Shell` 里那件事逐条对应（跟随主题）。 */
+/** 「配过之后」那一幕：控制台页 2026-12-07 删除，与正式页一致改看只读状态页（跟随主题）。 */
 function ConsoleScene() {
   useEffect(() => watchShellTheme(), [])
-  return <Console />
+  return <Status />
 }
 
 /** IM 配置页那一幕：与 Root 的 `/im` 用同一个组件，演示页绕过外壳自己补主题跟随。 */

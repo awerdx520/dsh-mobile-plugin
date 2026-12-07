@@ -12,12 +12,10 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
 
-test('顶卡两列同处一个 flex 行，面板绝对定位填满、高度完全跟左列', () => {
-  const app = read('React', 'src', 'Console.tsx');
-  assert.match(app, /<NetworkPanel status=\{status\} \/>/, '右列挂网络面板');
-  assert.match(app, /flex flex-col gap-4 p-4 min-\[880px\]:flex-row min-\[880px\]:gap-6/, '两列同处一个 flex 行（880px 起并排）');
-  assert.match(app, /className="relative min-w-0 min-\[880px\]:w-2\/5"/, '右列只给宽度，不撑高度，且可压缩');
-  assert.match(app, /className="min-\[880px\]:absolute min-\[880px\]:inset-0"/, '宽屏绝对定位填满，高度由左列决定');
+test('状态页把流量面板收进卡片，面板自身仍只有一层容器', () => {
+  // 控制台页 2026-12-07 删除后，两列并排的编排没了；这里只钉面板自身还被状态页用着。
+  const page = read('React', 'src', 'Status.tsx');
+  assert.match(page, /<NetworkPanel status=\{status\} \/>/, '状态页挂网络面板');
   const panel = read('React', 'src', 'components', 'NetworkPanel.tsx');
   // 2026-11-23 用户要求：去掉外框与浅色底、内容上下与二维码区域齐平（无上下内边距）。
   assert.match(panel, /<Card frame=\{false\} inset=\{false\} className="h-full min-h-0 px-1" contentProps=\{\{ className: 'border-0' \}\}>/, '单一容器，内容与二维码区同高、无外框');
