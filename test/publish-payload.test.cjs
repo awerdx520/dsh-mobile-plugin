@@ -3,8 +3,8 @@
 /**
  * 守卫：npm 包里到底带了什么。
  *
- * 起因：2026-10 插件改从 npm 分发（更新交给 DSH 的插件市场），`files` 白名单从
- * 「打 tgz 给安装器用」变成**唯一的发布清单**。这类错误在仓库里全都测不出来，只在
+ * 起因：插件的安装包（OTA 包）文件清单直接来自 npm pack 的 `files` 白名单，它从
+ * 「打 tgz 给安装器用」变成**唯一的清单来源**。这类错误在仓库里全都测不出来，只在
  * 别人装完之后才现形，而且症状离原因很远：
  *   - 入口（`main` / `exports`）没被白名单收住 → 宿主拿到一个没有 `apply` 的模块，
  *     表现为「插件装了但没有任何路由」，日志一行都没有；
@@ -51,14 +51,10 @@ const shipped = (rel) =>
 /** 入口声明里常见的 `./` 前缀，比对前统一去掉。 */
 const normalize = (rel) => rel.replace(/^\.\//, '');
 
-test('发布元数据是「能发出去」的形态', () => {
-  // `private: true` 会让 npm 直接拒绝发布；这条防的是有人为了「先别发」把它加回来之后忘了删。
-  assert.equal(pkg.private, undefined, 'private 会让 npm publish 直接失败，发布包不能带它');
+test('包元数据与版本坐标可用', () => {
   // 2026-12-06 用户要求与上游仓库区分标识：允许 dsh-mobile-plugin-thomas（个人 fork 的包名），
   // 上游正式名仍是 dsh-mobile-plugin；改名必须同步 cordis.patch.yml 与 lib/client.js 的模块 id。
   assert.match(pkg.name, /^dsh-mobile-plugin(-dev|-thomas)?$/, '包名是装载契约（客户端半边按包名解析），改名要同步改宿主');
-  assert.equal(pkg.publishConfig?.registry, 'https://registry.npmjs.org/', '必须发到官方源：镜像只是缓存，不接收发布');
-  assert.equal(pkg.publishConfig?.access, 'public', '非 scope 包也要显式 public，否则会被当成私有包');
   // 版本坐标是仓库硬约束：App 的构建号按 major*1_000_000 + minor*1_000 + patch 拼。
   const segments = pkg.version.split(/[.-]/).slice(0, 3);
   assert.equal(segments.length, 3, `版本号必须是三段：${pkg.version}`);

@@ -69,9 +69,6 @@ test('文档与 CI 教 pnpm，不再教 --legacy-peer-deps', () => {
       ['package.json', read(ROOT, 'package.json')],
     );
   }
-  // 发布流水线自己也是一处「安装命令」的产地，装法写错就在发版那一刻才炸。
-  const publishWorkflow = path.join(PLUGIN, '.github', 'workflows', 'publish.yml');
-  if (fs.existsSync(publishWorkflow)) docs.push(['.github/workflows/publish.yml', read(publishWorkflow)]);
   for (const [name, text] of docs) {
     // 散文里解释「为什么以前要那个参数」是允许的；命令里再写就不允许。所以先剔掉
     // markdown 引用块与注释行，剩下的每一行只要提到 install 就必须是 pnpm + frozen。

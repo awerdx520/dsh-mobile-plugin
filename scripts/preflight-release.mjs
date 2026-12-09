@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /**
- * 发版预检：打 tag 之前必须全绿。
+ * 发版预检：打 OTA 包之前必须全绿。
  *
  * ## 为什么需要这条命令
  *
- * 公开仓库那条流水线只认 tag，推分支不跑任何东西；本地也没有 pre-push 钩子。而它在
- * 打 tag 之后才跑的那几步有两个盲区：单独检出里跨仓对账会自己跳过（它要读主仓的
- * `app/`），面板产物只查「在不在包里」、不查新旧。热重载更不算测过 —— 它只是把**当前
- * 工作区**装进 profile 跑一遍，不跑测试、不打包，也碰不到任何跨版本组合。
+ * 没有别的闸门会替你在打包前拦住这些问题：跨仓对账只在主仓检出里成立，面板产物
+ * 只查「在不在包里」、不查新旧，热重载更不算测过 —— 它只是把**当前工作区**装进
+ * profile 跑一遍，不跑测试、不打包，也碰不到任何跨版本组合。
  *
  * 所以把「发版前该做的」收成一条命令，顺序固定、任何一步红就停：
  *
@@ -23,7 +22,7 @@
  *      缺了的话包装到用户手机上能装却打不开）
  *   8. 公开仓库的 issue：列出来给人看（只提醒，连不上就跳过，不挡发版）
  *
- * 跑完打印接下来那三步。README 的发版流程第一步就是它。
+ * 跑完打印接下来怎么打包。包走 `scripts/pack-ota.mjs` 打成 OTA 包，本仓不再发 npm。
  */
 
 import { spawnSync } from 'node:child_process';
@@ -65,7 +64,7 @@ const REQUIRED_FILES = [
 ];
 /** 包内不该出现的东西：源码、测试、脚本、依赖树。 */
 const FORBIDDEN_PREFIXES = ['React/', 'test/', 'scripts/', 'node_modules/'];
-/** 用户提 issue 的地方：插件在 npm 上的公开仓库。 */
+/** 用户提 issue 的地方：插件的公开仓库。 */
 const PUBLIC_REPO = 'awerdx520/dsh-mobile-plugin';
 
 const TOTAL = 9;
@@ -143,7 +142,7 @@ function checkVersionAndTag() {
   if (existing) {
     throw new Stop(
       `tag ${tag} 已经存在`,
-      '同一个版本号不能发第二次（npm 也拒同号覆盖）。先抬版本号再发。',
+      '同一个版本号不能发第二次：客户端按版本号判断更新，同号覆盖会让已装的机器看不到变化。先抬版本号再发。',
     );
   }
   ok(`tag ${tag} 还没用过`);
@@ -184,7 +183,7 @@ function checkClean() {
  * 这一版必须有更新说明，且已压进包清单。
  *
  * 说明是「用户在手机上看到的这一版改了什么」，是发版的一部分，不是可选项。规格见
- * `docs/plugin-release-notes.md`；随包清单发布后，旧版本查「有没有新版」时从 npm 注册表就能读到。
+ * `docs/plugin-release-notes.md`；随包清单发布后，客户端查「这一版改了什么」时从包清单里读。
  */
 function checkReleaseNotes(version) {
   step(`4/${TOTAL} 插件更新说明`);
@@ -218,7 +217,7 @@ function checkReleaseNotes(version) {
 
 function checkAuthorDocs() {
   step(`5/${TOTAL} 作者文档与样例`);
-  // 唯一来源是本仓顶层的 dsh-mobile-extensions；本包 docs/ 是它同步过来的副本，随 npm 包发。
+  // 唯一来源是本仓顶层的 dsh-mobile-extensions；本包 docs/ 是它同步过来的副本，随插件包发。
   // 两边对不上就说明改了源码没同步（或改了插件包里那份手抄本）。本机没有来源检出时该脚本
   // 自己跳过、这里不拦（公开仓库单独检出跑不到这条，与跨仓对账同一口径）。
   const result = spawnSync('node', ['scripts/sync-author-docs.mjs', '--check'], {
@@ -399,11 +398,11 @@ function main() {
   checkPackage(version);
   const waiting = checkPublicIssues();
   process.stdout.write(
-    `\n全绿：${version} 可以发。接下来三步：\n`
-    + '  1. 把这次发版的提交同步到公开仓库（只带该带的文件）\n'
-    + `  2. 推 tag v${version}，流水线会自动校验并发布\n`
-    + '  3. 流水线末尾会核注册表版本，你也可以手动 npm view dsh-mobile-plugin version\n\n'
-    + '流水线是第二道闸，不是唯一一道：它单独检出、跨仓对账会跳过，面板产物只查在不在包里。\n',
+    `\n全绿：${version} 可以打包。接下来：\n`
+    + '  1. 打 OTA 包：node scripts/pack-ota.mjs --platform any\n'
+    + '  2. 发布到中转：node scripts/pack-ota.mjs --platform any --publish https://dsh-hub.wnluo.com --token <OTA 发布 token>\n'
+    + '  3. 如需同步公开仓库，只带该带的文件\n\n'
+    + '包走 OTA 分发，本仓不再发 npm。\n',
   );
   if (waiting.length) {
     process.stdout.write(

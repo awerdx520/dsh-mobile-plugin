@@ -34,7 +34,7 @@ const MUST_SHIP = [
   'docs/extension-sample/index.html',
 ];
 
-/** 问 npm 要这份包会收哪些文件 —— 与 `npm publish` 收的完全同一份。 */
+/** 问 npm 要这份包会收哪些文件 —— OTA 包与它收的是同一份清单。 */
 function packedFiles() {
   const raw = execFileSync('npm', ['pack', '--dry-run', '--json'], {
     cwd: PKG_DIR,

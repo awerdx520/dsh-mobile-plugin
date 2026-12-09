@@ -58,7 +58,7 @@ function parseArgs(argv) {
   return args
 }
 
-/** 问 npm 要「这个包会收哪些文件」——与 `npm publish` 收的完全同一份清单。 */
+/** 问 npm 要「这个包会收哪些文件」——OTA 包与它收的是同一份清单。 */
 function npmFileList() {
   const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
     cwd: PACKAGE_ROOT,
