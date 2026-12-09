@@ -117,7 +117,9 @@ test('device OTA rejects non-HTTPS package addresses', async () => withHome(asyn
   await assert.rejects(ota.check(), /HTTPS 下载地址/)
 }))
 
-test('formal npm reconciliation runs on schedule even when auto-install is disabled', () => {
+test('正式包换代自检按定时跑：先 reconcile 官方 OTA，再换代', () => {
+  // 应用内更新已移除（手动装包），这里钉住的是「装了新版之后谁负责换上」：2 分钟一趟的
+  // 换代自检，顺序固定 —— 先让 OTA 把整包落盘，再让 updater 把实现换掉。
   const shell = fs.readFileSync(path.join(__dirname, '..', 'lib', 'index.js'), 'utf8')
   const timerStart = shell.indexOf('const timer = setInterval')
   const timerEnd = shell.indexOf('}, updater.AUTO_INTERVAL_MS)', timerStart)
@@ -125,11 +127,9 @@ test('formal npm reconciliation runs on schedule even when auto-install is disab
   assert.notEqual(timerEnd, -1)
   const timer = shell.slice(timerStart, timerEnd)
   const reconcileAt = timer.indexOf('deviceOta.reconcileOfficial()')
-  const autoUpdateAt = timer.indexOf('updater.autoUpdateEnabled()')
-  assert.ok(reconcileAt >= 0 && autoUpdateAt >= 0 && reconcileAt < autoUpdateAt)
-  const checkStart = shell.indexOf('async function check(')
-  const applyStart = shell.indexOf('async function applyUpdate(', checkStart)
-  assert.match(shell.slice(checkStart, applyStart), /await deviceOta\.reconcileOfficial\(\)/)
+  const genAt = timer.indexOf('updater.reconcileInstalledGeneration(')
+  assert.ok(reconcileAt >= 0 && genAt >= 0, '定时器里要同时有 OTA reconcile 与换代自检')
+  assert.ok(reconcileAt < genAt, '先 reconcile 官方 OTA，再换代')
 })
 
 test('device OTA extracts into its release directory and activates through runtime reload', async () => withHome(async home => {

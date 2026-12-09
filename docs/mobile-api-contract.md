@@ -417,9 +417,8 @@ hex 还是 base64），先修到全绿再联调。
 
 **插件**
 
-- `/api/mobile/v1/plugins`、`/plugin/self`、`/plugin/self/auto`
+- `/api/mobile/v1/plugins`、`/plugin/self`（插件更新链路已移除，改为手动装包）
 - `/api/mobile/v1/plugin/market`、`/market/registries`、`/market/inspect`、`/market/install`、`/market/update`、`/market/progress`、`/market/cancel`、`/market/enabled`
-- `/api/mobile/v1/plugin/update/status`、`/check`、`/apply`
 
 **扩展**
 

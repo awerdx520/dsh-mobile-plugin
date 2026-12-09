@@ -71,7 +71,7 @@ export function verifyReload({
  *
  * `installVersion` 是 profile 的依赖声明里那个冻结 tgz 的版本（`file:dsh-mobile-plugin-0.1.93.tgz`
  * 里的 0.1.93）。盘上正好等于它、又不等于仓库，说明这份开发版已经被那次安装打回去了 ——
- * 报出来的每一行都在解释「为什么界面又是老样子」，省得再去猜是不是自动更新干的。
+ * 报出来的每一行都在解释「为什么界面又是老样子」，省得再去猜是不是换代自检干的。
  *
  * @returns {string[]} 按顺序打印的行
  */

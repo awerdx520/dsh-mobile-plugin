@@ -9,7 +9,7 @@
  * 裸转宿主 web 端口 —— 纯 TCP 透传，请求上不带任何转发标记。控制面 `localOnly` 的判据
  * 全落在转发标记与 Host 上、不校验来源 IP（见 `lib/shared/via-header.js` 文件头），于是
  * 一台已配对的手机经隧道打 `/api/relay/revoke-all`、`/api/relay/config`、
- * `/api/relay/update/apply`，会被当成「本机设置页」照单执行。
+ * `/api/relay/host-half/reload`，会被当成「本机设置页」照单执行。
  *
  * 这条守卫真起一个落点代理和一个假宿主，把路由真的喂给 `routing.localOnly`：控制面回 403，
  * 移动 API 那条（不挂 localOnly）照常 200。变异证明：把落点代理换成裸转 web 端口、

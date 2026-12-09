@@ -558,7 +558,7 @@ test('stop 撤状态，可重复调用', async () => {
   assert.equal(runner.stop().phase, 'off');
 });
 
-test('重载 / 自动更新后有客户端已在跑：身份一致就复用，不再重复起第二个', async () => {
+test('重载 / 换代后有客户端已在跑：身份一致就复用，不再重复起第二个', async () => {
   const spawnCalls = [];
   const runImpl = async (bin, args) => {
     if (args[0] === 'status') return { code: 0, stdout: runningStatus(), stderr: '' };

@@ -75,7 +75,6 @@ type DemoState = {
   /** 演示里 ZeroNews 接好没有、拿到的域名（引导页「国内」主推那条靠它判就绪）。 */
   znConnected: boolean
   znUrl: string
-  autoUpdate: boolean
   qrIndex: number
   /** 历史是否已被「清空历史」抹掉：只影响演示页自己，刷新即回到初始那份。 */
   historyCleared: boolean
@@ -118,7 +117,6 @@ function initial(): DemoState {
     cfUrl: '',
     znConnected: false,
     znUrl: '',
-    autoUpdate: false,
     qrIndex: 0,
     historyCleared: false,
   }
@@ -436,32 +434,6 @@ function pairingCheck(): PairingCheck {
   }
 }
 
-/** 宿主那四条更新接口的状态：都在、都是正常值，画面上跟真机一模一样。 */
-function updateStatus() {
-  return {
-    available: true,
-    version: DEMO_VERSION,
-    installedVersion: DEMO_VERSION,
-    source: 'npm',
-    previousVersion: null,
-    activatedAt: iso(-310),
-    lastError: null,
-    inFlight: 0,
-    swapping: false,
-    autoUpdate: state.autoUpdate,
-    autoIntervalMs: 10 * 60 * 1000,
-    marketBase: null,
-    marketLastCheckedAt: iso(-12),
-    marketLastError: null,
-    marketResult: null,
-    lastApply: null,
-    appliedAt: null,
-    runningShellHash: null,
-    installedShellHash: null,
-    shellChanged: false,
-  }
-}
-
 function applyConfig(patch: ConfigPatch) {
   if (typeof patch.relayUrl === 'string') state.relayUrl = patch.relayUrl.trim()
   if (typeof patch.lanEnabled === 'boolean') state.lanEnabled = patch.lanEnabled
@@ -604,23 +576,6 @@ function route(pathname: string, init?: RequestInit, search = new URLSearchParam
     return json({ ok: true, results: urls.filter((u) => typeof u === 'string').map((url, index) => ({ url, ms: 38 + index * 12 })) })
   }
 
-  if (pathname === '/api/relay/update/status' && method === 'GET') return json({ ok: true, data: updateStatus() })
-  if (pathname === '/api/relay/update/check' && method === 'POST') {
-    return json({
-      ok: true,
-      data: {
-        update: { installedVersion: DEMO_VERSION, latestVersion: DEMO_VERSION, updateAvailable: false, source: 'npm', checkedAt: iso() },
-        status: updateStatus(),
-      },
-    })
-  }
-  if (pathname === '/api/relay/update/apply' && method === 'POST') {
-    return json({ ok: true, data: { installed: false, skipped: true, state: 'succeeded', beforeVersion: DEMO_VERSION, installedVersion: DEMO_VERSION, swapped: false, restartRequired: false, refreshRequired: false, failure: null, status: updateStatus() } })
-  }
-  if (pathname === '/api/relay/update/auto' && method === 'POST') {
-    state.autoUpdate = Boolean(body(init).enabled)
-    return json({ ok: true, data: { enabled: state.autoUpdate, status: updateStatus() } })
-  }
   if (pathname === '/api/relay/update/ota/status' && method === 'GET') {
     return json({ ok: true, data: { available: false, activeVersion: null, otaVersion: null, officialVersion: DEMO_VERSION, absorbed: false, channel: 'stable' } })
   }

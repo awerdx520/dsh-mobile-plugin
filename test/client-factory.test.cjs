@@ -1160,7 +1160,7 @@ test('设置项只是一张薄卡：旧的整块设置界面没有跟着回来',
   for (const gone of ['开放网页管理 2 小时', 'webAccessHint', 'hostHalfReloadFailed', 'restartScopeBody']) {
     assert.equal(SOURCE.includes(gone), false, `「${gone}」不许跟着设置项一起长回来`);
   }
-  assert.equal(SOURCE.includes('/update/status'), false, '插件自更新那套早已拆掉，更新只走 npm');
+  assert.equal(SOURCE.includes('/update/status'), false, '插件自更新那套已移除，更新改为手动装包');
   // 卡片三件套 + 图标 + 诊断窗：这一半的界面就这几样。
   for (const kept of ['.dshm_footAction{', '.dshm_overlay{', '.dshm_dialog{', '.dshm_card{', '.dshm_heading{']) {
     assert.equal(SOURCE.includes(kept), true, `「${kept}」的样式要在`);

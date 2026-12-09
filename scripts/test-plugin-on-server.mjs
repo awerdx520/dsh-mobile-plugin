@@ -246,7 +246,7 @@ function main() {
 
   // 真正跑的是哪一份？日志里那行是宿主自己报的（`host.js` 在装载前打印），
   // 也是「插件本体在 profile 里」这条路的唯一凭据 —— 它一旦退回源码树直挂，
-  // 面板里的自更新就没了，而且本地怎么测都看不出来。
+  // 盘上装的那份就白装了，而且本地怎么测都看不出来。
   {
     const mode = ssh(`grep -a '挂载方式' ${HOST_LOG} | tail -1 || true`, { check: false }).stdout.trim()
     if (!mode) {
@@ -256,14 +256,15 @@ function main() {
     } else {
       fail(`宿主挂在源码树上，不是 profile 里那份（面板里的自更新会没有）。日志：${mode}`)
     }
-    // 外壳在不在：`/update/status` 的 `available` 就是它自报的。
-    const shell = ssh(`curl -fsS http://127.0.0.1:${port}/api/relay/update/status || true`, { check: false }).stdout.trim()
+    // 外壳在不在：`/host-half` 自检口就是它自报的（外壳没装载时这条不会在）。
+    const shell = ssh(`curl -fsS http://127.0.0.1:${port}/api/relay/host-half || true`, { check: false }).stdout.trim()
     try {
-      const view = JSON.parse(shell)?.data ?? {}
-      if (view.available === true) ok(`自更新外壳：available=true，profile 里装着 ${view.installedVersion ?? '?'}`)
-      else fail(`自更新外壳不在（available=${JSON.stringify(view.available)}）：面板里没有「检查 / 立即更新」那一套`)
+      const view = JSON.parse(shell) ?? {}
+      const half = view.half ?? {}
+      if (view.ok === true && typeof half.version === 'string') ok(`宿主半边自检：version=${half.version}，盘上装着 ${half.installedVersion ?? '?'}`)
+      else fail(`宿主半边自检口没有正常回答（ok=${JSON.stringify(view.ok)}，version=${JSON.stringify(half.version)}）`)
     } catch {
-      fail(`/api/relay/update/status 返回的不是 JSON：${shell.slice(0, 200)}`)
+      fail(`/api/relay/host-half 返回的不是 JSON：${shell.slice(0, 200)}`)
     }
   }
 

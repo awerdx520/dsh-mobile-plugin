@@ -253,9 +253,9 @@ async function findHostPort() {
 /** 读宿主的状态视图（拿不到就 null）：用它判断「盘上外壳与跑着的一不一致」。 */
 async function hostStatus(port) {
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/relay/update/status`, { signal: AbortSignal.timeout(3000) })
+    const res = await fetch(`http://127.0.0.1:${port}/api/relay/host-half`, { signal: AbortSignal.timeout(3000) })
     const body = await res.json()
-    return body?.data ?? null
+    return body?.half ?? null
   } catch {
     return null
   }

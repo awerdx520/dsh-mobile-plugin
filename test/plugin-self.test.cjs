@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 「这台插件自己」的版本现场投影 + 自动更新开关。
+ * 「这台插件自己」的版本现场投影。
  *
  * 钉的是三件从代码上看不出来、错了会在手机上显示错误结论的事：
  *
@@ -15,25 +15,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { Readable } = require('node:stream');
-
-const { snapshot, applyView, handlePluginAuto } = require('../lib/mobile/plugin-self.js');
-
-function fakeRes() {
-  const res = {
-    status: 0,
-    body: null,
-    writeHead(status) { res.status = status; },
-    end(chunk) { res.body = JSON.parse(String(chunk)); },
-  };
-  return res;
-}
-
-function reqWith(body) {
-  const stream = Readable.from([JSON.stringify(body)]);
-  stream.method = 'POST';
-  return stream;
-}
+const { snapshot, applyView } = require('../lib/mobile/plugin-self.js');
 
 /** 假 ctx：只回答一个服务。 */
 function ctxWith(runtime) {
@@ -45,7 +27,7 @@ test('没有外壳：如实报不支持，不许假装能更新', () => {
   assert.equal(value.supported, false);
   assert.equal(value.runningVersion, null);
   assert.equal(value.lastApply, null);
-  assert.equal(value.autoUpdate, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(value, 'autoUpdate'), false, '自动更新那套已移除，现场不许再带这个字段');
   assert.equal(value.firstInstallPendingRestart, false, '没有外壳就无从判断首次安装，不许凭空提示');
 });
 
@@ -58,8 +40,6 @@ test('有外壳：版本、来源、回退结果都投影出来', () => {
       source: 'npm',
       appliedAt: '2026-10-24T00:00:00.000Z',
       shellChanged: false,
-      autoUpdate: true,
-      autoIntervalMs: 600000,
       firstInstallPendingRestart: true,
       lastApply: {
         installed: true,
@@ -79,11 +59,11 @@ test('有外壳：版本、来源、回退结果都投影出来', () => {
     }),
   };
   const value = snapshot(ctxWith(runtime));
-  assert.equal(value.supported, true);
+  // 应用内更新已移除：有外壳也只读现场，supported 恒为 false，但版本/回退事实照旧透出。
+  assert.equal(value.supported, false);
   assert.equal(value.runningVersion, '1.2.3');
   assert.equal(value.installedVersion, '1.2.4');
   assert.equal(value.source, 'npm');
-  assert.equal(value.autoUpdate, true);
   assert.equal(value.firstInstallPendingRestart, true, '首次安装待重启这一格必须原样透出给手机');
   assert.equal(value.lastApply.rolledBack, true);
   assert.equal(value.lastApply.runningAfterRollback, '1.2.3');
@@ -108,31 +88,4 @@ test('有外壳：外壳能力契约透传给手机（老外壳按 legacy）', (
 test('状态里的未知 state 收敛成 null，不原样透传', () => {
   assert.equal(applyView({ state: 'weird-value' }).state, null);
   assert.equal(applyView({ state: 'succeeded' }).state, 'succeeded');
-});
-
-test('自动更新开关：没有外壳时回 409，不假装打开了', async () => {
-  const res = fakeRes();
-  await handlePluginAuto({ get: () => null }, reqWith({ enabled: true }), res);
-  assert.equal(res.status, 409);
-  assert.equal(res.body.error.code, 'plugin_auto_unavailable');
-});
-
-test('自动更新开关：只收布尔，写成功回新的现场', async () => {
-  let stored = false;
-  const runtime = {
-    apply: async () => {},
-    setAutoUpdate: (enabled) => { stored = enabled; return enabled; },
-    status: () => ({ version: '1.0.0', autoUpdate: stored }),
-  };
-  const ctx = ctxWith(runtime);
-
-  const bad = fakeRes();
-  await handlePluginAuto(ctx, reqWith({ enabled: 'yes' }), bad);
-  assert.equal(bad.status, 400);
-
-  const ok = fakeRes();
-  await handlePluginAuto(ctx, reqWith({ enabled: true }), ok);
-  assert.equal(ok.status, 200);
-  assert.equal(stored, true);
-  assert.equal(ok.body.plugin.autoUpdate, true);
 });
