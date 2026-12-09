@@ -19,8 +19,16 @@ function page({ left = 3600_000, language = 'en', failed = false, embedded = fal
   const document = {
     hidden: false, documentElement: { lang: language },
     getElementById: () => null,
-    createElement(tag) { return { tag, style: {}, setAttribute() {}, textContent: '', hidden: false }; },
-    body: { appendChild(element) { children.push(element); } },
+    createElement(tag) {
+      return {
+        tag, style: {}, dataset: {}, children: [], attributes: {}, textContent: '', hidden: false, id: '',
+        setAttribute(name, value) { this.attributes[name] = value; },
+        appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
+      };
+    },
+    body: {
+      appendChild(element) { element.parentNode = { removeChild() {} }; children.push(element); return element; },
+    },
     addEventListener(type, fn) { listeners[type] = fn; }, removeEventListener() {},
   };
   const context = vm.createContext({
@@ -75,14 +83,19 @@ test('到期即使状态读取失败也显示返回重开，不把断连说成�
   assert.doesNotMatch(p.children[0].textContent, /revoked/);
 });
 
-test('首次读取失败提示回本机检查，无租期不显示，内嵌页面不另挂提示', async () => {
+test('首次读取失败提示回本机检查，无租期不显示，内嵌页面只挂独立窗口出口', async () => {
   const failed = page({ failed: true }); await failed.settle();
   assert.match(failed.children[0].textContent, /could not be checked/);
   const absent = page({ left: -1000 }); await absent.settle();
   assert.equal(absent.children.length, 0);
+  // 内嵌那一层不轮询租期（租期提示只给顶层文档），但会挂一颗「独立窗口打开」：
+  // 跨源 iframe 在 WSLg / Wayland 下输入法不跟随焦点，这一条是给它的出口。
   const frame = page({ embedded: true }); await frame.settle();
   assert.deepEqual(frame.calls, []);
-  assert.deepEqual(frame.children, []);
+  assert.equal(frame.children.length, 1);
+  assert.equal(frame.children[0].id, 'dsh-remote-frame-notice');
+  assert.match(frame.children[0].children[0].textContent, /Input methods may not follow focus/);
+  assert.equal(frame.children[0].children[1].textContent, 'Open in a window');
 });
 
 test('十语按页面语言显示；隐藏时不轮询，不向页面添加可续期控件', async () => {

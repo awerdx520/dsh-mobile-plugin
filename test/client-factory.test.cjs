@@ -379,6 +379,17 @@ function createEnv(options = {}) {
   const document = {
     head: { appendChild(node) { styles.push(node); node.parentNode = this; } },
     hidden: false,
+    // 远程网关注入的记号就读在根元素上（`data-dsh-remote`）。不传 `remotePage` 时
+    // 就是普通本机页面，dataset 是空的。
+    documentElement: {
+      dataset: options.remotePage
+        ? {
+          dshRemote: '1',
+          dshRemoteName: options.remotePage.computer || '',
+          dshRemotePlatform: options.remotePage.platform || '',
+        }
+        : {},
+    },
     body: fakeElement('body'),
     // 真浏览器里一定有 `baseURI`（宿主注入 `<base href="./">`）；客户端半边推同源地址就靠它。
     baseURI: 'http://127.0.0.1:56495/',
@@ -626,7 +637,7 @@ function createEnv(options = {}) {
     return registration.component({ wide: true, ...props, t, tf });
   }
 
-  /** 渲染「设置 → 移动端」那张薄卡；`preset` 按 useState 顺序（0 url / 1 scope / 2 access / 3 failure）。 */
+  /** 渲染「设置 → 移动端」那张薄卡；`preset` 按 useState 顺序（0 status / 1 failure / 2 remoteMode / 3 remoteOpenNote）。 */
   function renderSettings(preset) {
     const registration = byPathname('settings.section');
     const { t } = registration.inject();
@@ -1132,7 +1143,12 @@ test('字典覆盖两张界面，中英一一对应', () => {
     'rcMintFailed', 'rcMintHint', 'rcMinted', 'rcMinting', 'rcOpen', 'rcOpening', 'rcOutbound', 'rcOutboundHint', 'rcRemaining',
     'rcRemove', 'rcRemoveConfirm', 'rcRenew', 'rcRevoke', 'rcRevokeConfirm', 'rcSameNameHint',
     'rcStateConnected', 'rcStateConnecting', 'rcStateExpired', 'rcStateIdle', 'rcStateOffline', 'rcStateRevoked',
-    'rcStop', 'rcTitle', 'remoteControl', 'remoteHint', 'remoteOff', 'remoteOn',
+    'rcStop', 'rcTitle', 'remoteControl', 'remoteHint',
+    'remoteInfoClose', 'remoteInfoComputer', 'remoteInfoFacts', 'remoteInfoMode', 'remoteInfoModeValue',
+    'remoteInfoNote', 'remoteInfoOpenWindow', 'remoteInfoPlatform', 'remoteInfoPopupBlocked', 'remoteInfoReload',
+    'remoteInfoStepConfig', 'remoteInfoStepIme', 'remoteInfoStepLinux', 'remoteInfoSteps', 'remoteInfoSummary',
+    'remoteInfoTitle', 'remoteInfoUnknown', 'remoteModeSummary', 'remoteModeTitle', 'remoteModeWhy',
+    'remoteOff', 'remoteOn',
     'restartNoticeBody', 'restartNoticeButton', 'restartNoticeClose', 'restartNoticeHint', 'restartNoticeTitle', 'statusFrameless', 'statusLoading', 'statusTitle', 'tailcatAddress', 'tailcatDisable',
     'tailcatDisabled', 'tailcatEnable', 'tailcatError', 'tailcatHint', 'tailcatNoAddress', 'tailcatNoClients', 'tailcatPaired', 'tailcatReady',
     'tailcatRevoke', 'tailcatStarting', 'tailcatStateLabel', 'tailcatTitle', 'tailcatUnavailable',
@@ -1171,6 +1187,71 @@ test('设置项：读状态失败时卡片如实报错', async () => {
   env.renderSettings();
   await env.hooks.flush();
   assert.match(texts(env.renderSettings()).join(' '), /读取宿主状态失败/);
+});
+
+test('远程控制页：设置项换成远程信息，一条配置都不渲染、也不读控制面', async () => {
+  const env = materialize({ remotePage: { computer: '书房台式机', platform: 'linux' } });
+  const text = texts(env.renderSettings()).join(' ');
+  assert.match(text, /这台电脑正在被远程控制/, '远程页面要说明自己处在特殊模式');
+  assert.match(text, /书房台式机/, '被控端是哪台电脑要写出来');
+  assert.match(text, /linux/, '控制端平台要写出来（决定输入法那段提示）');
+  assert.match(text, /GTK_IM_MODULE=fcitx/, 'Linux 控制端补一条输入法出口');
+  assert.match(text, /在独立窗口打开/);
+  assert.doesNotMatch(text, /配对手机|已配对设备|读取宿主状态失败/, '这里不摆配置，也不把设计说成故障');
+  assert.deepEqual(env.fetchCalls, [], '远程页面不再向控制面要状态（要了也是 local_only）');
+});
+
+test('远程控制页：/status 回 local_only 时整页换远程信息，不报「读取失败」', async () => {
+  const env = materialize({
+    fetch: async (url) => {
+      if (String(url).endsWith('/status')) {
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ ok: false, error: { code: 'local_only', message: '控制面仅允许本机访问' } }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  const text = texts(env.renderSettings()).join(' ');
+  assert.match(text, /这台电脑正在被远程控制/);
+  assert.match(text, /控制面按设计拒绝经隧道转发的请求/, '要讲清 local_only 是设计，不是加载失败');
+  assert.doesNotMatch(text, /读取宿主状态失败/);
+});
+
+test('远程控制页：点侧边栏入口弹远程信息那一窗，不嵌状态页、不另开浏览器窗口', async () => {
+  const sidebar = fakeSidebarRow();
+  const env = materialize({
+    sidebar,
+    remotePage: { computer: '书房台式机', platform: 'linux' },
+    fetch: async (url) => {
+      if (String(url).endsWith('/status')) {
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ ok: false, error: { code: 'local_only', message: '控制面仅允许本机访问' } }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    },
+  });
+  env.renderFooter();
+  await env.hooks.flush();
+  const before = env.fetchCalls.length;
+  const node = footerDomNode(sidebar);
+  assert.equal(typeof node.onclick, 'function');
+  await node.onclick({ preventDefault() {} });
+  await settle(12);
+  assert.equal(env.fetchCalls.length, before, '这一屏信息全来自页面记号，不发控制面请求');
+  assert.equal(env.openedWindows.length, 0, '不在远程窗口里再弹一个浏览器窗口');
+  assert.equal(consoleFrame(env), undefined, '不把只会 403 的状态页嵌进来');
+  const dialog = texts(diagnosisNode(env)).join(' ');
+  assert.match(dialog, /远程控制信息/, '换成远程信息那一窗');
+  assert.match(dialog, /书房台式机/);
+  assert.match(dialog, /在独立窗口打开/, '给输入法留出口');
 });
 
 test('设置项：配对二维码由宿主生成，勾选变化把 include 带过去', async () => {
