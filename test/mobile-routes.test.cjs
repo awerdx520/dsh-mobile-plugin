@@ -199,6 +199,13 @@ test('插件里的 handler 全部经守卫挂载，没有裸奔的', () => {
   assert.ok(viaRoute >= 45, `移动端路由条数偏少（${viaRoute}），表可能没挂全`);
 });
 
+test('health 是纯读，非 GET/HEAD 一律 405', () => {
+  // health 走 registerRoute 匿名注册，注册器不按方法分派，别的动词也能进 handler；
+  // handler 里必须自己挡 method（现在是纯读没副作用，但 method 闸门防将来这里长副作用）。
+  const table = readRouteTable();
+  assert.match(table, /path:\s*'\/api\/mobile\/v1\/health'[\s\S]{0,280}?req\.method !== 'GET'/);
+});
+
 test('心跳里必须带 P2P 那一格（否则 App 永远显示「未配置」）', () => {
   // 这条钉的是一个真实故障：`/api/mobile/v1/status` 只回了 instanceId / name / relayUrl
   // 那几格，**完全没有 p2p**。于是 App 每 30 秒问一次都拿不到任何 P2P 信息，界面上就只能

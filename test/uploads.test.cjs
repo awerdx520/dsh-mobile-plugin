@@ -489,6 +489,30 @@ test('destPath 越界：403 outside-allowed，且连暂存都不建', async (t) 
   }
 });
 
+test('destPath 是工作区内的软链目录：403 outside-allowed-realpath', async (t) => {
+  const inbox = tempInbox();
+  const ws = tempDir(t, 'dsh-upload-ws-');
+  const outside = tempDir(t, 'dsh-upload-out-');
+  const link = path.join(ws, 'link');
+  try {
+    fs.symlinkSync(outside, link, 'dir');
+    const api = await serve(inbox, { workspaces: [ws] });
+    try {
+      // 词法落点 ws/link 在允许区里，物理落点却指到 outside —— 与读侧同一份 realpath 判据，
+      // 否则 files.write 会被工作区里的软链放大成任意目录写。
+      const begin = await api.post('/upload/begin', { name: 'a.txt', destPath: link });
+      assert.equal(begin.status, 403);
+      assert.equal(begin.body.error.code, 'outside-allowed-realpath');
+      assert.equal(fs.existsSync(path.join(outside, 'a.txt')), false, '区外的落点一个字节都不能写');
+    } finally {
+      await api.close();
+    }
+  } finally {
+    fs.rmSync(inbox, { recursive: true, force: true });
+    delete process.env.DSH_MOBILE_INBOX;
+  }
+});
+
 test('destPath 不是目录、不存在或不是绝对路径：400', async (t) => {
   const inbox = tempInbox();
   const ws = tempDir(t, 'dsh-upload-ws-');
