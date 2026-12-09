@@ -1,7 +1,7 @@
 'use strict';
 // 异常 500 的日志保留方法、无查询串路径和堆栈，并验证响应、鉴权与信封行为不变。
 
-/** HTTP 路由守卫约定：本机与局域网直连分开识别，转发仍受限；来源（跨站）不再限制。 */
+/** HTTP 路由守卫约定：本机与局域网直连分开识别，转发仍受限；浏览器明确跨站的来源要拒，其余来源仍放行。 */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -145,24 +145,43 @@ test('网页管理入口：带转发标记的 loopback 请求不算本机界面'
   assert.equal(routing.trustedLocalUi(local), false, '否则经中转就能开启两小时窗口');
 });
 
-test('控制面：不再按来源拦截——跨站请求也放行（需求变更：不限制部署位置）', async () => {
-  // 2026-11-21 用户要求：控制面不再按跨站 / 来源拒绝，这台机器部署在哪儿都放行。
-  // 守卫只剩「谁转发的」和 method 两条；跨站、反代改写 Host、桌面壳自定义协议一律照常。
+test('控制面：浏览器自称跨站的请求一律拒绝（CSRF 防护）', async () => {
+  // 2026-12-10：控制面不靠 cookie 鉴权，任何网页都能借用户的浏览器 POST 到 127.0.0.1。
+  // 浏览器自己写的 `Sec-Fetch-Site` 是页面脚本伪造不了的证据：cross-site 全拒；
+  // 同站跨端口（DNS rebinding 的形状）要求 Origin 与 Host 同源。
   for (const headers of [
     { 'sec-fetch-site': 'cross-site' },
     { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' },
     { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' },
-    { origin: 'http://evil.test', host: '127.0.0.1:18787' },
-    { origin: 'http://evil.test' },
+    { 'sec-fetch-site': 'cross-site', origin: 'http://evil.test', host: '127.0.0.1:18787' },
+    { 'sec-fetch-site': 'same-site', origin: 'http://evil.test:80', host: '127.0.0.1:18787' },
+    { 'sec-fetch-site': 'same-site', host: '127.0.0.1:18787' },
+  ]) {
+    const res = fakeRes();
+    await routing.localOnly('GET', async () => { throw new Error('handler 不该被调用'); })(fakeReq(headers), res);
+    assert.equal(res.status, 403, `${JSON.stringify(headers)} 必须被挡`);
+    assert.equal(res.body.error.code, 'cross_site_forbidden');
+  }
+  const proxied = fakeRes();
+  await routing.localOnly('GET', async () => { throw new Error('handler 不该被调用'); })(fakeReq({ 'x-dsh-via': 'relay' }), proxied);
+  assert.equal(proxied.body.error.code, 'local_only', '转发标记仍优先按 remote 处理');
+});
+
+test('控制面：没有跨站证据的调用方照旧放行（壳、脚本、反代、老浏览器）', async () => {
+  // 桌面端把前端挂在 `dsh-app://app/` 下、反代改写 Host、脚本 / curl：它们不带 Sec-Fetch-*
+  // 或由自己的协议处理器转发，维持 2026-11-21 的放行语义。
+  for (const headers of [
+    {},
+    { origin: 'http://evil.test' },                       // 老浏览器跨站 POST：没有 Sec-Fetch-Site 时不拒
+    { 'sec-fetch-site': 'same-origin' },
+    { 'sec-fetch-site': 'none' },
+    { 'sec-fetch-site': 'same-origin', origin: 'http://127.0.0.1:18787', host: '127.0.0.1:18787' },
+    { 'sec-fetch-site': 'same-site', origin: 'http://127.0.0.1:18787', host: '127.0.0.1:18787' },
   ]) {
     let reached = false;
     await routing.localOnly('GET', async () => { reached = true; })(fakeReq(headers), fakeRes());
     assert.equal(reached, true, `${JSON.stringify(headers)} 应放行`);
   }
-  // 经中转 / 局域网代理转发来的请求照旧按远程拦下，与上面那条互不影响。
-  const proxied = fakeRes();
-  await routing.localOnly('GET', async () => { throw new Error('handler 不该被调用'); })(fakeReq({ 'x-dsh-via': 'relay' }), proxied);
-  assert.equal(proxied.body.error.code, 'local_only');
 });
 
 test('控制面：方法不匹配回 405，且文案列出全部允许方法', async () => {

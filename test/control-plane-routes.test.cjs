@@ -571,11 +571,14 @@ test('局域网与公网部署：不按来源拦截，只拒绝转发来的请�
     assert.equal(qr.status, 403, JSON.stringify(qr.body));
     assert.equal(qr.body.error.code, 'local_only');
   }
-  // 2026-11-21 需求变更：控制面不再按跨站来源拒绝，局域网直连带 cross-site 也照常出码。
+  // 2026-12-10：浏览器自称跨站（`Sec-Fetch-Site: cross-site`）的请求不再放行 —— 控制面不靠
+  // cookie 鉴权，放行等于把改设置 / 取配对票据交给用户浏览器里打开的任何网页（CSRF）。
+  // 没有该头的调用方（脚本、桌面壳协议处理器、老浏览器）仍按 2026-11-21 的语义放行。
   const crossSiteLan = networkResponse();
   await table.get('/api/relay/pairing')(networkRequest('/api/relay/pairing', '192.168.1.2', '192.168.1.20:19387',
     { headers: { 'sec-fetch-site': 'cross-site' } }), crossSiteLan);
-  assert.equal(crossSiteLan.status, 200, '跨站来源不再拦，按局域网直连放行');
+  assert.equal(crossSiteLan.status, 403, '浏览器自称跨站的来源必须拒绝');
+  assert.equal(crossSiteLan.body.error.code, 'cross_site_forbidden');
   const publicStatus = networkResponse();
   await table.get('/api/relay/status')(networkRequest('/api/relay/status', '203.0.113.2', '203.0.113.20:19387'), publicStatus);
   // 2026-11-21 需求变更：只读管理面不再限制来源，公网也直接能读状态、进面板。
