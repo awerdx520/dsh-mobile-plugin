@@ -61,14 +61,15 @@ function fakeRes() {
   };
 }
 
-/** 带请求体 / method / url 的 req 假体。 */
-function fakeReq(payload, { method = 'POST', url = '/', ip = '10.0.0.1' } = {}) {
+/** 带请求体 / method / url 的 req 假体；`record` 挂到 `__dshRecord`（模拟 guarded 挂上的凭据记录）。 */
+function fakeReq(payload, { method = 'POST', url = '/', ip = '10.0.0.1', record } = {}) {
   const req = new EventEmitter();
   req.method = method;
   req.url = url;
   req.headers = {};
   req.socket = { remoteAddress: ip };
   req.setEncoding = () => {};
+  if (record !== undefined) req.__dshRecord = record;
   process.nextTick(() => {
     if (payload !== undefined) req.emit('data', JSON.stringify(payload));
     req.emit('end');
@@ -102,8 +103,8 @@ function makeSync({ state = STATE, ticketStore, inboxStore }) {
 function makePair(transferTickets) {
   const issued = [];
   const credentials = {
-    issue(instanceId, device) {
-      issued.push({ instanceId, device });
+    issue(instanceId, device, _secret, _extra, options) {
+      issued.push({ instanceId, device, permissions: options && options.permissions });
       return { deviceId: device.deviceId || 'dev-1', credential: 'dshc_test', expiresAt: 1 };
     },
   };
@@ -224,6 +225,39 @@ test('同一张券第二次用必然失败（一次性）', async () => {
   assert.equal(second.status, 401, '同一张券不能再配第二台手机');
   assert.equal(second.body.ok, false);
   assert.equal(issued.length, 1, '被拒的那次不签发凭据');
+});
+
+test('券配对权限 = 申领设备上限，不能借券提权', async () => {
+  resetPairLocks();
+  const ticketStore = createTransferTickets();
+  const syncH = makeSync({ ticketStore, inboxStore: createSyncInboxStore({ file: tmpFile('inbox.json') }) });
+
+  // 申领设备只有只读权限：导入方最多只能拿到这一份，不能拿 full。
+  const mintRes = fakeRes();
+  await syncH.handleMintTickets(null, fakeReq({ count: 1 }, { record: { deviceId: 'readonly-a', permissions: ['view', 'files.read'] } }), mintRes);
+  assert.equal(mintRes.status, 200);
+  const { ticket, ticketId } = mintRes.body.tickets[0];
+
+  const { handler, issued } = makePair(ticketStore);
+  const sealed = sealPairRequest({ ticket, instanceId: INSTANCE, device: { deviceId: 'new-phone', name: '新手机', platform: 'ios' } });
+  const pres = fakeRes();
+  await handler(fakeReq({ instanceId: INSTANCE, sealed, ticketId }), pres);
+  assert.equal(pres.status, 200, `应当 200，实际 ${pres.status} ${JSON.stringify(pres.body)}`);
+  assert.equal(issued.length, 1);
+  assert.deepEqual(issued[0].permissions, ['view', 'files.read'], '导入方最多拿到导出方的权限，不能提权到 full');
+});
+
+test('券没记权限上限 → 配对授空（fail-closed），不得回 full', async () => {
+  resetPairLocks();
+  const ticketStore = createTransferTickets();
+  // 直接 mint、没传 permissions（等价于老调用方 / 直接构造）：券里上限为 null。
+  const [{ ticket, ticketId }] = ticketStore.mint(INSTANCE, 1);
+  const { handler, issued } = makePair(ticketStore);
+  const pres = fakeRes();
+  await handler(fakeReq({ instanceId: INSTANCE, sealed: sealPairRequest({ ticket, instanceId: INSTANCE, device: { deviceId: 'p' } }), ticketId }), pres);
+  assert.equal(pres.status, 200);
+  assert.equal(issued.length, 1);
+  assert.deepEqual(issued[0].permissions, [], '券没记权限上限时不得授全权');
 });
 
 test('可复用券：配成功后不作废，多台组内手机各用一次（自动同步用）', async () => {
