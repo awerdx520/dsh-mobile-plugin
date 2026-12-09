@@ -30,7 +30,7 @@ process.env.DEVICE_CREDENTIALS_FILE = path.join(tmp, 'relay-device-credentials.j
 const { isFreshRequest } = require('../lib/shared/fresh-request.js');
 const { handleSessions } = require('../lib/mobile/sessions.js');
 const { createLanProxy } = require('../lib/relay/lan-proxy.js');
-const core = require('../lib/relay/core.js');
+const credentials = require('../dsh-mobile-credentials/lib/credentials.js');
 
 const ROOT = path.join(__dirname, '..');
 const readSource = (relative) => {
@@ -210,7 +210,7 @@ test('lan-proxy：镜像命中时普通读走快照，?fresh=1 回源（真机�
   });
   await proxy.start();
   try {
-    const token = core.signLanToken(SECRET, INSTANCE, 3600);
+    const token = credentials.issue(INSTANCE, { deviceId: 'fresh-read-host' }, '').credential;
     const headers = { authorization: `Bearer ${token}` };
 
     // 普通读：命中镜像，完全不打扰宿主。

@@ -25,7 +25,7 @@ process.env.DEVICE_CREDENTIALS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpd
 
 const { SidecarFacade } = require('../lib/sidecar-facade.cjs');
 const { createSelfCheck } = require('../lib/mobile/self-check.cjs');
-const core = require('../lib/relay/core.js');
+const credentials = require('../dsh-mobile-credentials/lib/credentials.js');
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const waitFor = async (predicate, timeoutMs, message) => {
@@ -112,7 +112,7 @@ function openSse(port, token) {
     assert.equal(idle.streams?.relaySseOpen, 0, '纯局域网模式（没有隧道）中转路必须是 0');
 
     // --- 2. 手机挂一条 SSE：计数必须跟着涨，断开必须落回 ---
-    const token = core.signLanToken(lanSecret, instanceId, core.MOBILE_TOKEN_TTL_SEC || 3600);
+    const token = credentials.issue(instanceId, { deviceId: 'selfcheck-host' }, '').credential;
     const stream = await openSse(lanPort, token);
     await waitFor(async () => (await facade.request('/status'))?.streams?.lan?.sseOpen === 1, 4000,
       `手机挂上 SSE 之后 sseOpen 应变成 1，实际 ${JSON.stringify((await facade.request('/status'))?.streams)}`);

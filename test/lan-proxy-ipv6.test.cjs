@@ -35,6 +35,7 @@ const { createLanProxy } = require('../lib/relay/lan-proxy.js')
 const e2ee = require('../lib/shared/e2ee.js')
 const core = require('../lib/relay/core.js')
 const { isGlobalUnicastV6 } = require('../lib/relay/lan-network.cjs')
+const credentials = require('../dsh-mobile-credentials/lib/credentials.js')
 
 const INSTANCE = 'lanipv601'
 const CODE = '246810'
@@ -187,11 +188,14 @@ test('双栈：同一个实例上 IPv4 与 IPv6 都通，且走到同一条 hand
     assert.equal(healthV6.body, 'ok')
 
     // 鉴权过的路径：两侧都要被代理到同一个上游、响应同形 —— 「同一 handler」的证据。
+    // 鉴权路径用存库的每设备凭据（T1），不再是旧的无状态 HMAC token —— fail-closed 后
+    // 后者在 lan-proxy 会被 401，拿它测双栈代理只会把「鉴权拒绝」误报成「代理没走通」。
+    const hostCred = credentials.issue(INSTANCE, { deviceId: 'dual-stack-host' }, '').credential;
     const authed = (host, family) => request(port, {
       host,
       family,
       path: '/api/mobile/v1/status',
-      headers: { authorization: `Bearer ${HOST_TOKEN}` },
+      headers: { authorization: `Bearer ${hostCred}` },
     })
     const viaV4 = await authed('127.0.0.1')
     const viaV6 = await authed('::1', 6)

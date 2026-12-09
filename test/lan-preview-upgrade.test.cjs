@@ -21,7 +21,6 @@ const WebSocket = require('ws')
 const { createPreviewService } = require('../lib/relay/preview.js')
 const { createLanProxy } = require('../lib/relay/lan-proxy.js')
 const credentials = require('../dsh-mobile-credentials/lib/credentials.js')
-const { signLanToken } = require('../lib/shared/dshtoken.js')
 
 const INSTANCE_ID = 'testinst'
 const LAN_SECRET = 'b'.repeat(64)
@@ -178,15 +177,15 @@ test('上游拒绝时手机拿到的是握手失败（否则永远不会回退�
   const lan = await startLanProxy(hostPreview.port)
 
   try {
-    // 有本机 lanToken（局域网代理这跳放行），但没有设备凭据可换宿主 token。
-    const lanToken = signLanToken(LAN_SECRET, INSTANCE_ID, 3600)
-    const result = await phone(lan.port, devPort, {
-      headers: { authorization: `Bearer ${lanToken}` },
-      request: httpGet(`localhost:${devPort}`),
-      settleMs: 900,
+    await withDeviceCredential(async () => {
+      const result = await phone(lan.port, devPort, {
+        headers: { 'x-dsh-device-credential': DEVICE_CREDENTIAL },
+        request: httpGet(`localhost:${devPort}`),
+        settleMs: 900,
+      })
+      assert.equal(result.opened, false, '先回了 101 再关连接：手机侧会卡在这条候选上，内置浏览器白屏')
+      assert.match(String(result.handshakeError), /401/, `手机侧应看到上游的状态码，实际：${result.handshakeError}`)
     })
-    assert.equal(result.opened, false, '先回了 101 再关连接：手机侧会卡在这条候选上，内置浏览器白屏')
-    assert.match(String(result.handshakeError), /401/, `手机侧应看到上游的状态码，实际：${result.handshakeError}`)
   } finally {
     lan.close()
     await hostPreview.close()
@@ -204,14 +203,15 @@ test('上游连不上时手机拿到 502，而不是一条假的已建立连接'
 
   const lan = await startLanProxy(deadPort)
   try {
-    const lanToken = signLanToken(LAN_SECRET, INSTANCE_ID, 3600)
-    const result = await phone(lan.port, devPort, {
-      headers: { authorization: `Bearer ${lanToken}` },
-      request: null,
-      settleMs: 900,
+    await withDeviceCredential(async () => {
+      const result = await phone(lan.port, devPort, {
+        headers: { 'x-dsh-device-credential': DEVICE_CREDENTIAL },
+        request: null,
+        settleMs: 900,
+      })
+      assert.equal(result.opened, false, '上游都连不上却回了 101')
+      assert.match(String(result.handshakeError), /502/, `应是 502 Bad Gateway，实际：${result.handshakeError}`)
     })
-    assert.equal(result.opened, false, '上游都连不上却回了 101')
-    assert.match(String(result.handshakeError), /502/, `应是 502 Bad Gateway，实际：${result.handshakeError}`)
   } finally {
     lan.close()
     await new Promise((resolve) => dev.close(resolve))

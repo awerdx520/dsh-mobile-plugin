@@ -52,14 +52,15 @@ test('依赖闭包：写依赖读、输入依赖看，缺依赖能报出来', ()
   assert.deepEqual(P.missingDependencies(['view']), []);
 });
 
-// 需求变为不接老权限缺省：库里有记录的凭据启动时已补成显式权限，缺位不再隐式全权。
-test('hasPermission：缺字段/ null 不再全权，空数组=什么都不给，无记录仍放行', () => {
+// 需求变为不接老权限缺省：库里有记录的凭据启动时已补成显式权限，缺位不再隐式全权；
+// 查不到记录（升级前 HMAC token）也不再验签兜底，一律拒绝（fail-closed）。
+test('hasPermission：缺字段/ null 不再全权，空数组=什么都不给，无记录拒绝', () => {
   assert.equal(P.hasPermission({ permissions: ['view'] }, 'view'), true);
   assert.equal(P.hasPermission({ permissions: ['view'] }, 'files.write'), false);
   assert.equal(P.hasPermission({}, 'files.write'), false, '需求变为不接老权限缺省：缺 permissions 按没给');
   assert.equal(P.hasPermission({ permissions: null }, 'files.write'), false, 'null 同样按没给');
   assert.equal(P.hasPermission({ permissions: [] }, 'view'), false, '空数组 = 明确什么都不给');
-  assert.equal(P.hasPermission(null, 'files.write'), true, '无记录（升级前 HMAC）仍是验签兜底，放全权');
+  assert.equal(P.hasPermission(null, 'files.write'), false, '无记录（升级前 HMAC）不再验签兜底，拒绝');
   assert.equal(P.hasPermission({ permissions: [] }, null), true, 'BASE 路由不需要权限位');
 });
 

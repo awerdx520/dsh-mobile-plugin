@@ -74,12 +74,12 @@ test('未过期但有未来过期时间的凭据：放行', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. 本机不认识时才回退无状态令牌（升级前老 App / 中转签发的凭据）
+// 3. 本机不认识（升级前老 App / 中转签发的凭据）一律 fail-closed
 // ---------------------------------------------------------------------------
 
-test('查不到记录但旧令牌验得过 → 放行', () => {
+test('查不到记录即使旧令牌验得过也判否（fail-closed）', () => {
   const d = deps({ hmac: ['legacy'] });
-  assert.equal(snapshotAuthorized({ authorization: 'Bearer legacy' }, d), true);
+  assert.equal(snapshotAuthorized({ authorization: 'Bearer legacy' }, d), false);
 });
 
 test('查不到记录、旧令牌也验不过 → 判否', () => {
@@ -109,7 +109,7 @@ test('sidecar 快照读在回快照前调用 snapshotAuthorized，失败回源',
   assert.match(worker, /require\('\.\/relay\/snapshot-auth\.js'\)/, '工人要引入这道鉴权');
   assert.match(worker, /if \(!snapshotAuthorized\(info && info\.headers,/, '快照前必须验凭据');
   assert.match(worker, /credentials\.lookup\(presented, config\.instanceId\)/, '按本机凭据库查，且限定实例号');
-  assert.match(worker, /core\.verifyLanToken\(config\.lanSecret, presented, config\.instanceId\)/, '旧令牌兜底沿用同一套 lanSecret 校验');
+  assert.doesNotMatch(worker, /core\.verifyLanToken\(config\.lanSecret, presented, config\.instanceId\)/, '旧令牌兜底已下线，工人不得再验 HMAC');
 });
 
 test('sidecar 快照读对绑了 deviceKey 的凭据一律回源（不让缺协议头的 v2 设备拿明文）', () => {

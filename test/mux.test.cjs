@@ -43,7 +43,19 @@ async function startUpstream() {
 }
 
 async function startMux(upstreamPort, authorize) {
-  const svc = createMuxService({ upstream: { host: '127.0.0.1', port: upstreamPort }, authorize });
+  // 真实环境里 mux 的握手鉴权是 `createMuxAuthorizer`：放行的同时把 `outcome.record` 挂到
+  // `req.__dshRecord`，`handleUpgrade` 随后靠它查 `/api/mobile/v1/mux` 的 VIEW 权限。fail-closed
+  // 之后「没记录」不再隐式全权，所以测试里的 `() => true` 假体也必须补上这一步，否则一律 403。
+  const svc = createMuxService({
+    upstream: { host: '127.0.0.1', port: upstreamPort },
+    authorize: (req) => {
+      const ok = authorize(req) === true;
+      if (ok && !req.__dshRecord) {
+        req.__dshRecord = { deviceId: '', instanceId: '', permissions: permissionsForTier('full') };
+      }
+      return ok;
+    },
+  });
   const server = http.createServer();
   server.on('upgrade', (req, socket, head) => svc.handleUpgrade(req, socket, head));
   const port = await listen(server);

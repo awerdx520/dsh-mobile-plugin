@@ -26,14 +26,15 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-lan-teardown-'));
 process.env.DEVICE_CREDENTIALS_FILE = path.join(tmp, 'relay-device-credentials.json');
 
 const { createLanProxy } = require('../lib/relay/lan-proxy.js');
-const core = require('../lib/relay/core.js');
+const credentials = require('../dsh-mobile-credentials/lib/credentials.js');
 
 const INSTANCE = 'teardowne2e';
 const SECRET = 'lan-teardown-secret-0123456789';
 const LAN_PORT = Number(process.env.LAN_TEARDOWN_PORT || 18734);
 const LAN_PORT_CAP = Number(process.env.LAN_TEARDOWN_CAP_PORT || 18735);
 const SSE_PATH = '/api/mobile/v1/session/stream';
-const auth = () => ({ authorization: `Bearer ${core.signLanToken(SECRET, INSTANCE, 3600)}` });
+// fail-closed 后走真实 lan-proxy 鉴权要用存库的每设备凭据，旧的无状态 HMAC token 会被 401。
+const auth = () => ({ authorization: `Bearer ${credentials.issue(INSTANCE, { deviceId: 'teardown-host' }, '').credential}` });
 
 /**
  * 假宿主：**带 `accept: text/event-stream` 的请求就是长流，且永不结束**（模拟宿主那条流）。

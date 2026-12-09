@@ -362,19 +362,18 @@ const leaksIdentity = (res) => /dsh|token|授权|配对|插件|移动/i.test(res
     assert.equal(afterRevoke.status, 401, '已吊销必须是 401，而不是配对页')
     assert.equal(JSON.parse(afterRevoke.body).error?.code, 'device-revoked', '要回可识别的原因')
 
-    // 12. 本机**不认识**的设备凭据必须回退到宿主令牌，而不是一律拒绝：公网配对
-    //     时 dshc_ 由中转签发、存在中转的凭据库里，宿主这里查不到。若一律拒绝，
-    //     「公网配对后回到局域网直连」会直接 401 —— 那正是本功能的主要用法。
-    // 这里必须用**升级前的旧会话形状**：一枚 lanSecret 签的无状态 HMAC token（老 App
-    // 手上就这个）加一枚本机没见过的凭据头。用新配对的 token 不行 —— 它本身就是刚被
-    // 吊销的那一枚，被拒才是对的。
+    // 12. 本机**不认识**的凭据（中转签发 / 升级前的旧 HMAC token）一律拒绝（fail-closed）：
+    //     不再回退旧的无状态 HMAC token。那种 token 没有记录可写、无法单设备吊销，只能靠
+    //     轮换 lanSecret 整体作废；公司环境要求逐台可吊销，所以一律要求重新配对拿每设备凭据。
+    // 这里用**升级前的旧会话形状**：一枚 lanSecret 签的无状态 HMAC token（老 App 手上就这个）
+    // 加一枚本机没见过的凭据头。两者都查不到记录，必须被拒。
     const legacyToken = core.signLanToken(SECRET, INSTANCE, core.MOBILE_BEARER_TTL_SEC)
     const foreignCredential = `dshc_${Buffer.from('relay-issued-credential').toString('base64url')}`
     const viaForeign = await call(LAN_PORT, {
       path: '/api/mobile/v1/status',
       headers: { authorization: `Bearer ${legacyToken}`, 'x-dsh-device-credential': foreignCredential },
     })
-    assert.ok(isProxied(viaForeign), '本机没见过的凭据不得阻断旧会话的局域网直连')
+    assert.ok(!isProxied(viaForeign), '本机没见过的凭据必须拒绝（fail-closed），不得再回退旧 HMAC token')
 
     // 13. cookie 里装的就是同一枚凭据（§3.2），所以吊销之后它同样不能用 ——
     //     这正是「一枚凭据当三样用」的必然结果：没有第二条绕过吊销的路。

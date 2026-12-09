@@ -20,7 +20,6 @@ const { test } = require('node:test')
 const WebSocket = require('ws')
 const { createLanProxy } = require('../lib/relay/lan-proxy.js')
 const credentials = require('../dsh-mobile-credentials/lib/credentials.js')
-const { signLanToken } = require('../lib/shared/dshtoken.js')
 
 const INSTANCE_ID = 'testinst'
 const LAN_SECRET = 'b'.repeat(64)

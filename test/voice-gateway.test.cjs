@@ -27,6 +27,10 @@ const { createProviderRegistry } = require('../lib/mobile/voice/providers/regist
 const { createHostProvider } = require('../lib/mobile/voice/providers/host.js');
 const { createVoiceGateway } = require('../lib/mobile/voice/gateway.js');
 const { createVoiceSettingsStore } = require('../lib/mobile/voice/settings.js');
+// 凭据库在 require（routes → auth → credentials-entry）时定路径，先隔离到临时文件，
+// 免得鉴权测试污染真实凭据库（fail-closed 后 stream 升级路由也要过 authOutcome）。
+const CRED_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-voice-creds-'));
+process.env.DEVICE_CREDENTIALS_FILE = path.join(CRED_DIR, 'relay-device-credentials.json');
 const routes = require('../lib/mobile/voice/routes.js');
 
 const { VOICE_ERRORS } = protocol;
@@ -691,6 +695,7 @@ test('语音流用显式传入的 ctx，而不是最近 HTTP 记下的那个', {
   const http = require('node:http');
   const { WebSocket } = require('ws');
   const { signLanToken } = require('../lib/shared/dshtoken.js');
+  const credentials = require('../dsh-mobile-credentials/lib/credentials.js');
   const runtime = require('../lib/mobile/voice/runtime.js');
   const { createVoiceStreamService } = require('../lib/mobile/voice/stream.js');
 
@@ -713,7 +718,7 @@ test('语音流用显式传入的 ctx，而不是最近 HTTP 记下的那个', {
   process.env.DSH_HOME = home;
   try {
     fs.writeFileSync(path.join(home, 'relay.json'), JSON.stringify({ instanceId, lanSecret: 'voice-ctx-secret' }));
-    const token = signLanToken('voice-ctx-secret', instanceId, 3600);
+    const token = credentials.issue(instanceId, { deviceId: 'voice-ctx-host' }, '', undefined, { permissions: ['input'] }).credential;
 
     // App 开麦前一定会先调 capabilities：这次 HTTP 请求让运行时记下 httpCtx（兜底路径有值）。
     const res = fakeRes();
