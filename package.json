@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.165",
+  "version": "0.5.166",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -121,24 +121,22 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.165",
+    "version": "0.5.166",
     "kinds": [
-      "feature",
-      "fix",
-      "other"
+      "fix"
     ],
     "notes": {
-      "zh-Hans": "- 设置页的「远程控制」总开关移到卡片标题行，按钮固定显示「开启 / 关闭」。\n- 局域网端口保存后回填实际生效的端口，不再显示 0。\n- 面板去掉控制台页与不再使用的地址栏路由，只保留只读状态页。",
-      "zh-Hant": "- 設定頁的「遠端控制」總開關移到卡片標題列，按鈕固定顯示「開啟 / 關閉」。\n- 儲存區網連接埠後會回填實際生效的連接埠，不再顯示 0。\n- 面板移除控制台頁與不再使用的網址列路由，只保留唯讀狀態頁。",
-      "en": "- The Remote control switch in Settings now sits in the card title row, and its button reads On / Off.\n- After saving the LAN port, the field shows the port actually in effect instead of 0.\n- The panel drops the console page and its unused hash router, leaving a read-only status page.",
-      "ja": "- 設定画面の「リモートコントロール」スイッチをカードのタイトル行へ移動し、ボタンは常に「オン / オフ」と表示します。\n- LAN ポートを保存すると、実際に有効なポートを表示するようになり、0 は表示されません。\n- パネルからコンソールページと未使用のハッシュルーターを削除し、読み取り専用のステータスページだけを残しました。",
-      "ko": "- 설정의 「원격 제어」 스위치를 카드 제목 줄로 옮기고, 버튼은 항상 「켜기 / 끄기」로 표시합니다.\n- LAN 포트를 저장하면 실제로 적용된 포트를 표시하며 더 이상 0을 보여 주지 않습니다.\n- 패널에서 콘솔 페이지와 사용하지 않는 해시 라우터를 제거하고 읽기 전용 상태 페이지만 남겼습니다.",
-      "de": "- Der Schalter „Fernsteuerung“ in den Einstellungen sitzt jetzt in der Titelzeile der Karte; die Schaltfläche zeigt immer „Ein / Aus“.\n- Nach dem Speichern des LAN-Ports zeigt das Feld den tatsächlich wirksamen Port statt 0.\n- Das Panel verliert die Konsolenseite und den ungenutzten Hash-Router; übrig bleibt eine schreibgeschützte Statusseite.",
-      "es": "- El interruptor «Control remoto» de Ajustes pasa a la fila del título de la tarjeta y su botón muestra siempre «Activar / Desactivar».\n- Al guardar el puerto LAN, el campo muestra el puerto que realmente está en uso en lugar de 0.\n- El panel elimina la página de consola y el enrutador de hash sin uso, y deja solo la página de estado de solo lectura.",
-      "fr": "- L’interrupteur « Contrôle à distance » des réglages passe dans la ligne de titre de la carte, et son bouton affiche toujours « Activer / Désactiver ».\n- Après l’enregistrement du port LAN, le champ affiche le port réellement appliqué au lieu de 0.\n- Le panneau supprime la page console et son routeur de hash inutilisé ; il ne reste que la page d’état en lecture seule.",
-      "pt": "- O interruptor « Controle remoto» das Configurações passa para a linha de título do cartão e o botão mostra sempre «Ativar / Desativar».\n- Depois de salvar a porta LAN, o campo mostra a porta realmente em uso em vez de 0.\n- O painel remove a página de console e o roteador de hash sem uso, mantendo apenas a página de status somente leitura.",
-      "ru": "- Переключатель «Удалённое управление» в настройках переехал в строку заголовка карточки, а кнопка всегда показывает «Вкл. / Выкл.».\n- После сохранения LAN-порта поле показывает реально действующий порт, а не 0.\n- Панель лишилась страницы консоли и неиспользуемого хеш-маршрутизатора — осталась только страница состояния в режиме чтения.",
-      "tr": "- Ayarlar’daki «Uzaktan kontrol» anahtarı kartın başlık satırına taşındı ve düğmesi artık her zaman «Aç / Kapat» gösteriyor.\n- LAN bağlantı noktası kaydedildikten sonra alan, 0 yerine gerçekten geçerli olan bağlantı noktasını gösteriyor.\n- Panelden konsol sayfası ve kullanılmayan hash yönlendiricisi kaldırıldı; yalnızca salt okunur durum sayfası kaldı."
+      "zh-Hans": "远程窗口里的侧边栏与设置不再尝试改配置，改为显示远程控制信息（被控端电脑名与平台）；输入法在内嵌窗口可能失效，点「在独立窗口打开」即可恢复。",
+      "zh-Hant": "遠端視窗裡的側邊欄與設定不再嘗試改設定，改為顯示遠端控制資訊（被控端電腦名稱與平台）；輸入法在內嵌視窗可能失效，點「在獨立視窗開啟」即可恢復。",
+      "en": "In a remote window the sidebar and settings no longer try to change configuration — they now show remote-control info (the controlled computer's name and platform). Input methods may not work in the embedded frame; use \"Open in a window\" to restore them.",
+      "ja": "リモートウィンドウではサイドバーと設定が設定変更を行わず、リモート制御の情報（操作対象コンピューター名とプラットフォーム）を表示するようになりました。埋め込みフレームでは入力方式が効かないことがあります。「別ウィンドウで開く」で復帰します。",
+      "ko": "원격 창에서 사이드바와 설정은 설정을 변경하지 않고 원격 제어 정보(제어 대상 컴퓨터 이름과 플랫폼)를 표시합니다. 포함된 프레임에서는 입력기가 작동하지 않을 수 있으니 \"별도 창에서 열기\"로 복구하세요.",
+      "de": "Im Remote-Fenster versuchen Seitenleiste und Einstellungen nicht mehr, die Konfiguration zu ändern, sondern zeigen Remote-Infos (Name und Plattform des gesteuerten Rechners). Eingabemethoden können im eingebetteten Frame ausfallen — „In Fenster öffnen\" stellt sie wieder her.",
+      "es": "En una ventana remota, la barra lateral y los ajustes ya no intentan cambiar la configuración, sino que muestran información del control remoto (nombre y plataforma del equipo controlado). Los métodos de entrada pueden fallar en el marco incrustado; usa «Abrir en ventana» para recuperarlos.",
+      "fr": "Dans une fenêtre distante, la barre latérale et les réglages ne tentent plus de modifier la configuration et affichent les infos de contrôle à distance (nom et plateforme de l'ordinateur contrôlé). La saisie peut échouer dans le cadre intégré — utilisez « Ouvrir dans une fenêtre » pour la rétablir.",
+      "pt": "Em uma janela remota, a barra lateral e as configurações não tentam mais alterar a configuração; exibem as informações do controle remoto (nome e plataforma do computador controlado). A digitação pode falhar no quadro embutido — use \"Abrir em janela\" para restaurá-la.",
+      "ru": "В удалённом окне боковая панель и настройки больше не пытаются менять конфигурацию, а показывают сведения об удалённом управлении (имя и платформа управляемого компьютера). Во встроенном фрейме ввод может не работать — откройте «В отдельном окне», чтобы восстановить его.",
+      "tr": "Uzak pencerede kenar çubuğu ve ayarlar artık yapılandırmayı değiştirmeye çalışmaz; uzaktan kontrol bilgilerini (yönetilen bilgisayarın adı ve platformu) gösterir. Gömülü çerçevede giriş yöntemleri çalışmayabilir — \"Ayrı pencerede aç\" ile geri gelir."
     }
   }
 }
