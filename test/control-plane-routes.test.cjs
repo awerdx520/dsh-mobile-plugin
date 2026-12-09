@@ -153,11 +153,15 @@ test('不挂 localOnly 的内部路由都真的校验 sidecarToken', () => {
     const body = source.slice(at, end < 0 ? at + 800 : end);
     assert.match(
       body,
-      /req\.headers\.authorization !== `Bearer \$\{sidecarToken\}`/,
+      /!sidecarAuthorized\(req, sidecarToken\)/,
       `${route} 必须校验中转↔worker 的共享密钥`,
     );
     assert.match(body, /sendJson\(res, 401, \{ error: 'unauthorized' \}\)/, `${route} 校验不过要回 401`);
   }
+  // helper 本身必须恒时比较 + 空 token fail-closed：`!==` 字符串比较既按「第几字节不等」泄
+  // 前缀（时序攻击），又会在 sidecarToken 意外为空时被 `Bearer `（带尾空格）骗过。
+  assert.match(source, /timingSafeEqual\(/, 'internal 鉴权必须用恒时比较，不能用字符串 !==');
+  assert.match(source, /sidecarToken\.length === 0/, '空 sidecarToken 必须 fail-closed');
   // 决策要走 pairing-policy 的两种模式，不能在路由里另写一套准入判定。
   const at = source.indexOf("'/api/relay/internal/approval'");
   const end = source.indexOf('registerRoute', at + 1);
