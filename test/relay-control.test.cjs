@@ -39,6 +39,10 @@ const path = require('node:path');
 const DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-relay-control-'));
 process.env.DSH_HOME = DSH_HOME;
 
+// 这组用例测的是「总控已配置」的路径（催一发、等回执、给回执）；总控默认不启用，
+// 未配置时的短路单独见 control-optin.test.cjs。
+process.env.DSH_CONTROL_URL = 'https://control.example.test/findme';
+
 const {
   createRelayControlHandlers,
   configView,
