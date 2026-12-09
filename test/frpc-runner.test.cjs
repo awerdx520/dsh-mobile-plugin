@@ -3,6 +3,10 @@
 // 2026-12-04：反馈 #72 —— 钉住域名型代理上报地址转 https 域名，且 TCP 线路不受影响。
 'use strict';
 
+// 公网暴露策略在真实部署里默认禁止内网穿透；这一组用例钉的是 frpc / 修复动作本身，
+// 不是策略（策略拒绝由 exposure-policy 与各 wiring 用例覆盖），整组显式放行。
+process.env.DSH_MOBILE_ALLOW_PUBLIC_TUNNELS = '1';
+
 // 2026-11-19：补一条断言——启动同步抛 UNKNOWN 时要翻译成能照着排查的提示，而不是原始 errno。
 
 /**
@@ -109,7 +113,7 @@ test('变异：跳过端口等待或忽略运行端口变化时，恢复契约�
 test('获取二进制期间端口变化或停止，只能启动最新仍有效的入口', async () => {
   let port = 18787;
   const releases = [], launched = [];
-  const runner = createFrpcRunner({ root: tempDir(), portOf: () => port,
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => port,
     ensure: () => new Promise((resolve) => releases.push(resolve)),
     spawnImpl: (_binary, args) => { launched.push(fs.readFileSync(args[1], 'utf8')); return fakeChild(); },
   });
@@ -138,7 +142,7 @@ test('需求变为不接外部组件老形状：下划线老字段拒绝并提�
 
 test('保存配置时把 localPort 对齐到当前实际端口，并记启用', () => {
   const root = tempDir();
-  const runner = createFrpcRunner({ root, portOf: () => 49906 });
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906 });
   runner.saveConfig(CONFIG);
   const saved = fs.readFileSync(path.join(root, 'frpc.toml'), 'utf8');
   assert.match(saved, /localPort = 49906/, '写盘时就要把 localPort 改成实际端口');
@@ -148,7 +152,7 @@ test('保存配置时把 localPort 对齐到当前实际端口，并记启用', 
 test('start 起进程、status 报运行中；进程退出后报已退出', async () => {
   const root = tempDir();
   const child = fakeChild();
-  const runner = createFrpcRunner({
+  const runner = createFrpcRunner({ allowPublicTunnels: true,
     root,
     portOf: () => 49906,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
@@ -167,7 +171,7 @@ test('start 起进程、status 报运行中；进程退出后报已退出', asyn
 test('退出原因取自 stdout：只收 stderr 或太早拼文案都会让这条变红', async () => {
   const root = tempDir();
   const child = fakeChild();
-  const runner = createFrpcRunner({
+  const runner = createFrpcRunner({ allowPublicTunnels: true,
     root,
     portOf: () => 49906,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
@@ -188,7 +192,7 @@ test('退出原因取自 stdout：只收 stderr 或太早拼文案都会让这�
 
 test('stop 关掉进程、清启用标记', async () => {
   const root = tempDir();
-  const runner = createFrpcRunner({ root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/fake/frpc' }), spawnImpl: () => fakeChild() });
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/fake/frpc' }), spawnImpl: () => fakeChild() });
   runner.saveConfig(CONFIG);
   await runner.start();
   assert.equal(runner.status().running, true);
@@ -199,7 +203,7 @@ test('stop 关掉进程、清启用标记', async () => {
 
 test('拿不到可执行文件：起不来但如实报原因，不抛', async () => {
   const root = tempDir();
-  const runner = createFrpcRunner({ root, portOf: () => 49906, ensure: async () => ({ ok: false, message: '下载失败' }), spawnImpl: () => fakeChild() });
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906, ensure: async () => ({ ok: false, message: '下载失败' }), spawnImpl: () => fakeChild() });
   runner.saveConfig(CONFIG);
   const st = await runner.start();
   assert.equal(st.running, false);
@@ -208,7 +212,7 @@ test('拿不到可执行文件：起不来但如实报原因，不抛', async ()
 
 test('没有配置就启动：报「还没有导入」', async () => {
   const root = tempDir();
-  const runner = createFrpcRunner({ root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/x' }), spawnImpl: () => fakeChild() });
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/x' }), spawnImpl: () => fakeChild() });
   const st = await runner.start();
   assert.equal(st.running, false);
   assert.match(st.error, /配置/);
@@ -218,7 +222,7 @@ test('spawn 同步抛 UNKNOWN：换成能照着排查的话，不把原始 errno
   const root = tempDir();
   const err = new Error('spawn UNKNOWN');
   err.code = 'UNKNOWN';
-  const runner = createFrpcRunner({
+  const runner = createFrpcRunner({ allowPublicTunnels: true,
     root,
     portOf: () => 49906,
     ensure: async () => ({ ok: true, path: 'C:\\Users\\x\\.dsh\\frpc\\frpc.exe' }),
@@ -244,7 +248,7 @@ test('discoverRemoteAddress 从管理接口读出服务端分配的公网地址'
   const root = tempDir();
   const child = fakeChild();
   const fetchImpl = async () => ({ ok: true, json: async () => ({ tcp: [{ name: 'x', status: 'running', remote_addr: '103.40.14.14:51543' }] }) });
-  const runner = createFrpcRunner({ root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/x' }), spawnImpl: () => child, fetchImpl });
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906, ensure: async () => ({ ok: true, path: '/x' }), spawnImpl: () => child, fetchImpl });
   runner.saveConfig(CONFIG);
   await runner.start();
   const addr = await runner.discoverRemoteAddress(2000);
@@ -308,7 +312,7 @@ function retryClock() {
 test('异常退出按退避重试、封顶后仍继续，主动停用取消待重试且清错误', async () => {
   const clock = retryClock();
   const children = [];
-  const runner = createFrpcRunner({ root: tempDir(), portOf: () => 18787, ...clock,
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => 18787, ...clock,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
     spawnImpl: () => { const child = fakeChild(); children.push(child); return child; },
   });
@@ -342,7 +346,7 @@ test('等待重试时 clear/dispose 均取消，clear 后宿主不再自动启�
   for (const action of ['clear', 'dispose']) {
     const clock = retryClock();
     const child = fakeChild();
-    const runner = createFrpcRunner({ root: tempDir(), portOf: () => 18787, ...clock,
+    const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => 18787, ...clock,
       ensure: async () => ({ ok: true, path: '/fake/frpc' }), spawnImpl: () => child });
     runner.saveConfig(CONFIG);
     await runner.start();
@@ -358,7 +362,7 @@ test('等待重试时 clear/dispose 均取消，clear 后宿主不再自动启�
 test('二进制仍在获取时停止，稍后完成也不能重新拉起；并发 start 只起一份', async () => {
   let release;
   let spawns = 0;
-  const runner = createFrpcRunner({ root: tempDir(), portOf: () => 18787,
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => 18787,
     ensure: () => new Promise((resolve) => { release = resolve; }),
     spawnImpl: () => { spawns += 1; return fakeChild(); },
   });
@@ -376,7 +380,7 @@ test('二进制仍在获取时停止，稍后完成也不能重新拉起；并�
 test('INI 不落运行配置和启用标记，JSON 保持格式、端口对齐及管理接口', async () => {
   const root = tempDir();
   const calls = [];
-  const runner = createFrpcRunner({ root, portOf: () => 49906,
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root, portOf: () => 49906,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
     spawnImpl: (_bin, args) => { calls.push(args); return fakeChild(); },
   });
@@ -401,7 +405,7 @@ for (const [kind, config] of [
 ]) {
   test(`${kind} 已有管理端口9000用于真实发现，不覆盖用户配置`, async () => {
     const urls = [];
-    const runner = createFrpcRunner({ root: tempDir(), portOf: () => 18787, ensure: async () => ({ ok: true, path: '/fake/frpc' }),
+    const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => 18787, ensure: async () => ({ ok: true, path: '/fake/frpc' }),
       spawnImpl: () => fakeChild(), fetchImpl: async (url) => { urls.push(url); return { ok: true, json: async () => ({ tcp: [{ remote_addr: 'example.com:6000' }] }) }; },
     });
     const file = runner.saveConfig(config);
@@ -417,7 +421,7 @@ test('每代异常重启重新发现动态地址并同步，停止后迟到的�
   const clock = retryClock();
   const children = [], published = [], responses = [];
   let address = 'example.com:6000';
-  const runner = createFrpcRunner({ root: tempDir(), portOf: () => 18787, ...clock,
+  const runner = createFrpcRunner({ allowPublicTunnels: true, root: tempDir(), portOf: () => 18787, ...clock,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
     spawnImpl: () => { const child = fakeChild(); children.push(child); return child; },
     fetchImpl: async () => new Promise((resolve) => responses.push(() => resolve({ ok: true, json: async () => ({ tcp: [{ remote_addr: address }] }) }))),
@@ -441,7 +445,7 @@ test('每代异常重启重新发现动态地址并同步，停止后迟到的�
 
 test('frpc 退出与主动停止都撤回写过的公网地址，不只清内存', async () => {
   const children = [], published = [], gone = [], responses = [];
-  const runner = createFrpcRunner({
+  const runner = createFrpcRunner({ allowPublicTunnels: true,
     root: tempDir(), portOf: () => 18787,
     ensure: async () => ({ ok: true, path: '/fake/frpc' }),
     spawnImpl: () => { const child = fakeChild(); children.push(child); return child; },

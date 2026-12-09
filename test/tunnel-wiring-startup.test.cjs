@@ -59,7 +59,7 @@ function fixture(type, options = {}, mutate = source => source) {
       return anchored(name);
     },
   }, { filename: file });
-  const door = loaded.exports[type === 'tailcat' ? 'mountTailcat' : 'mountP2P']({
+  const door = loaded.exports[type === 'tailcat' ? 'mountTailcat' : 'mountP2P']({ allowPublicTunnels: true,
     mount: (label, fn) => {
       if (options.missing === label) return undefined;
       try { return fn(); } catch (error) { seen.warnings.push(`${label} 没挂上：${error.message}`); return undefined; }
@@ -181,8 +181,11 @@ for (const type of TYPES) {
       replaceMutation(source, `enabled: (readState() || {}).${type}Enabled !== false`, 'enabled: false'));
     t.after(disabled.close);
     assert.throws(() => assertPendingIntent(disabled, type), { code: 'ERR_ASSERTION' });
+    // 锚点带上后面那一格：策略短路壳里也有一句 `ready: false`，只认正常路径那一处，
+    // 否则「锚点必须唯一」会把正确实现判成定位失败。
+    const readyAnchor = type === 'tailcat' ? "ready: false, address: ''" : "ready: false, url: '', path: 'unknown'";
     const prematureReady = fixture(type, { forwarderStart: () => new Promise(() => {}) }, source =>
-      replaceMutation(source, 'ready: false,', 'ready: true,'));
+      replaceMutation(source, readyAnchor, readyAnchor.replace('false', 'true')));
     t.after(prematureReady.close);
     assert.throws(() => assertPendingIntent(prematureReady, type), { code: 'ERR_ASSERTION' });
     const lostError = fixture(type, { forwarderStart: () => Promise.reject(new Error('bind denied')) }, source =>

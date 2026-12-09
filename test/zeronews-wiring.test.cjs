@@ -27,7 +27,7 @@ function mountWith(runner, overrides = {}) {
   const updates = [];
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async (patch) => { updates.push(patch); } },
     getState: () => overrides.state || { zeroNewsEnabled: true },
@@ -207,7 +207,7 @@ test('第一次接入：装好客户端后跑 login 并打开确认链接（不�
     stop: () => ({ phase: 'off' }),
     status: () => ({ phase: 'off', configured: false }),
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async (patch) => { updates.push(patch); } },
     getState: () => ({ zeroNewsBound: true }),
@@ -239,7 +239,7 @@ test('代理商归属：邀请链接带 agent 且走主登录页（埋 cookie）
 test('已登录机器：login 直接回 already，准备阶段不开浏览器就能往下走', async () => {
   const opened = [];
   const ctx = { effect: (fn) => { fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -262,7 +262,7 @@ test('已登录机器：login 直接回 already，准备阶段不开浏览器就
 
 test('浏览器没打开时如实说没打开，不假装成功', async () => {
   const ctx = { effect: (fn) => { fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -285,7 +285,7 @@ test('浏览器没打开时如实说没打开，不假装成功', async () => {
 test('浏览器正常打开后 prepare 会返回，面板不会卡在准备中', { timeout: 1000 }, async () => {
   const commands = [];
   const ctx = { effect: (fn) => { fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -313,7 +313,7 @@ test('浏览器正常打开后 prepare 会返回，面板不会卡在准备中',
 
 test('打开命令报错时如实说没打开', { timeout: 1000 }, async () => {
   const ctx = { effect: (fn) => { fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -346,7 +346,7 @@ test('客户端意外退出回调会触发自愈重连', async () => {
   };
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  mountZeroNews({
+  mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({ zeroNewsEnabled: true }),
@@ -436,7 +436,7 @@ function fakeLoginSpawn(records, { line = '', already = false, retain = true } =
 function mountLogin(overrides = {}) {
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -541,7 +541,7 @@ test('端口失配：清掉状态里的旧地址，配对码整串都不带失�
     stop: () => ({ phase: 'off' }),
     status: () => ({ phase: 'off' }),
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: {
       update: async (patch, options) => {
@@ -651,7 +651,7 @@ test('面板读快照判活发现落点端口失效：清旧地址、通知兜�
   };
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: {
       update: async (patch, options) => { writes.push({ patch, options }); Object.assign(state, patch); },
@@ -710,7 +710,7 @@ test('运行中才点连接：进面板读快照仍能判活，客户端静默�
     },
   };
   let cleanup = null;
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async (patch) => { Object.assign(state, patch); } },
     getState: () => state,
@@ -766,7 +766,7 @@ function mountRealRunner({ preferredPort, localPort: initialLocalPort, repointOk
     }
     return { code: 0, stdout: '', stderr: '' };
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => { run(); return () => {}; },
     settings: { update: async (patch, options) => { writes.push({ patch, options }); Object.assign(state, patch); } },
     getState: () => state,
@@ -911,7 +911,7 @@ test('连上后把客户端身份落盘，复用本机客户端前交给 runner 
     status: () => ({ phase: 'connected', url: 'https://ok.example.com', running: true,
       clientId: 'cid-own', node: 'zns.example:7000' }),
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => { run(); return () => {}; },
     settings: { update: async (patch) => { updates.push(patch); Object.assign(state, patch); } },
     getState: () => state,
@@ -941,7 +941,7 @@ test('真 runner 经接线层：另一个身份占端口时不写回地址、不
     }), stderr: '' };
     return { code: 0, stdout: '', stderr: '' };
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => { run(); return () => {}; },
     settings: { update: async (patch, options) => { writes.push({ patch, options }); Object.assign(state, patch); } },
     getState: () => state,
@@ -992,7 +992,7 @@ test('重载窗口：客户端静默退出没人读快照，本地定时器也�
   };
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  mountZeroNews({
+  mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => state,
@@ -1030,7 +1030,7 @@ test('用户主动停 / 彻底清理后撤掉本地判活定时器，不再自�
     };
     let cleanup = null;
     const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-    const facade = mountZeroNews({
+    const facade = mountZeroNews({ allowPublicTunnels: true,
       mount: (_name, run) => run(),
       settings: { update: async () => {} },
       getState: () => ({ zeroNewsEnabled: true, zeroNewsUrl: 'https://ok.example.com' }),
@@ -1072,7 +1072,7 @@ test('本地判活遇到确定性失效：清旧地址、不回调自愈、定�
   };
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  mountZeroNews({
+  mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async (patch, options) => { writes.push({ patch, options }); Object.assign(state, patch); } },
     getState: () => state,
@@ -1104,7 +1104,7 @@ test('需求变更 2026-12-01：落点判死后有界重连，连上即停，不
   };
   let cleanup = null;
   const ctx = { effect: (fn) => { cleanup = fn(); return () => {}; } };
-  mountZeroNews({
+  mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async (patch, options) => { writes.push({ patch, options }); Object.assign(state, patch); } },
     getState: () => state,
@@ -1147,7 +1147,7 @@ test('登录 CLI 显式带可写 --workdir，clientLabel / NO_TTY / 确认链接
   const spawns = [];
   const opened = [];
   const ctx = { effect: () => () => {} };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({}),
@@ -1202,7 +1202,7 @@ test('2603c 建隧道瞬时失败（EOF）：接线层排一次自愈重连，�
     if (key === '/api/v1/tunnels') return { ok: true, json: async () => ({ code: 200 }) };
     return { ok: false };
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => { run(); return () => {}; },
     settings: { update: async (patch) => { Object.assign(state, patch); } },
     getState: () => state,
@@ -1236,7 +1236,7 @@ test('2603c2 建隧道真配额失败：接线层不排自愈重连，只尝试�
     if (key === '/api/v1/tunnels') return { ok: true, json: async () => ({ code: 200 }) };
     return { ok: false };
   };
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => { run(); return () => {}; },
     settings: { update: async (patch) => { Object.assign(state, patch); } },
     getState: () => state,

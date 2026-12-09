@@ -14,6 +14,16 @@ DSH_HOME=/opt/dsh-mobile/.dsh DSH_MOBILE_PROFILE=mobile node host.js
 
 `DSH_HOME` 是数据根目录，默认 `~/.dsh`；`DSH_MOBILE_PROFILE` 是 profile 名称，默认 `mobile`。无头 Host 的 Web 服务默认只监听 `127.0.0.1:3080`，不对局域网直接开放。
 
+### 公网穿透开关
+
+无头宿主**默认禁用一切公网穿透线路**（Cloudflare、frp、ZeroNews、节点小宝、tailcat、p2p），因为它们会把本机端口暴露到公网；公司/受管环境无需额外配置即满足「不暴露公网」。需要公网线路时，在启动命令里显式加：
+
+```sh
+DSH_MOBILE_ALLOW_PUBLIC_TUNNELS=1 DSH_HOME=/opt/dsh-mobile/.dsh DSH_MOBILE_PROFILE=mobile node host.js
+```
+
+该开关 fail-closed：不设、空串、拼错值都按禁用处理（`true` / `yes` / `on` / `allow` 也认）。它只覆盖公网穿透；局域网直连与 relay 中转不受影响，relay 由 `POST /api/relay/toggle` 控制，默认关闭。
+
 配置接口只限本机访问，看状态和拿配对信息：
 
 ```sh

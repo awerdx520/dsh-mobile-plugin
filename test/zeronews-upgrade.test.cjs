@@ -153,7 +153,7 @@ function upgradeHarness({ connections, secondStart }) {
     cleanup: () => { events.push('cleanup'); },
   };
   let cleanupFn = null;
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({ zeroNewsEnabled: true, zeroNewsUrl: 'https://old.example.com' }),
@@ -279,7 +279,7 @@ test('客户端装在只读位置：新版装到插件目录、配置搬过去�
     binaryPath: () => systemBinary,
   };
   let cleanupFn = null;
-  const facade = mountZeroNews({
+  const facade = mountZeroNews({ allowPublicTunnels: true,
     mount: (_name, run) => run(),
     settings: { update: async () => {} },
     getState: () => ({ zeroNewsEnabled: true, zeroNewsUrl: 'https://old.example.com', zeroNewsClientId: 'cid-1' }),

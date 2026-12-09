@@ -223,6 +223,9 @@ test('面板的地址库把「现在选的是哪条」报出来，界面才回�
 function controlRoutes({ state = {}, settingsCalls = [], notifyCalls = [], credentials: credentialStore,
   localOnly = (_method, handler) => handler, trustedLocalUi = () => true, dropDeviceStreams = () => 0, getPluginRuntime = () => null,
   reconnectTunnel, frp, tailcat, cloudflare, zeroNews, p2p, syncSidecar = async () => {},
+  // 公网暴露策略：这些用例钉的是路由怎么读写，不钉策略本身；给个放行让节点小宝之类
+  // 需要「已允许穿透」的用例照常跑，策略拒绝另由 exposure-policy / 新增用例覆盖。
+  allowPublicTunnels = () => true,
   registerRoutes = registerControlPlaneRoutes } = {}) {
   const table = new Map();
   // 设备清单那两条要拿同一份库回答，给个空库让不相干的用例也能把整张表挂起来。
@@ -254,6 +257,7 @@ function controlRoutes({ state = {}, settingsCalls = [], notifyCalls = [], crede
     cloudflare,
     zeroNews,
     p2p,
+    allowPublicTunnels,
     sidecarToken: 'test',
     lanPortInUse: () => (Number.isInteger(state.lanPort) ? state.lanPort : 18787),
     getLanPortAdjusted: () => false,

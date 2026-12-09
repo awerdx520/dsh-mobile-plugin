@@ -371,7 +371,7 @@ test('关掉开关就不起助手（setEnabled 之后 start 直接回 null）', 
 
 test('挂载层：没端口时不建会话，门面等待结束后报告具体原因', async () => {
   let effectFn = null;
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => { effectFn = fn; return fn(); },
     warn: () => {},
     state: {},
@@ -391,7 +391,7 @@ test('挂载层：没端口时不建会话，门面等待结束后报告具体�
 });
 
 test('挂载层：有端口就建会话，状态门面接得上', () => {
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state: { [STATE.privateKey]: 'priv', [STATE.publicKey]: 'pub' },
@@ -412,7 +412,7 @@ test('挂载层：有端口就建会话，状态门面接得上', () => {
 });
 
 test('挂载层：门面必须带出 P2P 端口常量（会合回包要用，缺了手机就判「这次没有」）', () => {
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state: {},
@@ -629,7 +629,7 @@ test('挂载层：局域网开关不改变独立落点代理', async () => {
   // 「手机上那个 API」，只是局域网关着时中间要隔一层打标记的落点代理 —— 裸转 web 端口
   // 是纯 TCP 透传，控制面会把一台已配对的手机当成本机设置页（见 tunnel-forwarder.cjs）。
   let lanOn = true;
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state: {},
@@ -656,7 +656,7 @@ test('挂载层：局域网开关不改变独立落点代理', async () => {
 });
 
 test('挂载层：没给局域网那几格时退回 localPort（老形状，行为不变）', () => {
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state: {},

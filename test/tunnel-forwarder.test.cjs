@@ -94,7 +94,7 @@ test('局域网关着：经隧道转发进来的控制面请求一律 403，移�
 test('挂载层：局域网关着时 p2p 的落点就是打标记的代理（控制面照样 403）', async () => {
   // 直接驱动真实门面：`door.targetPort()` 报出的端口就是隧道里那些连接要去的地方。
   const host = await startHost();
-  const door = mountP2P({
+  const door = mountP2P({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state: {},
@@ -231,7 +231,7 @@ for (const lanEnabled of [false, true]) {
   test(`P2P在LAN=${lanEnabled}时固定经可信p2p落点，覆盖客户端标记`, async () => {
     const host = await startHost();
     const cleanups = [];
-    const door = mountP2P({
+    const door = mountP2P({ allowPublicTunnels: true,
       mount: (_label, fn) => fn(), warn: () => {}, state: {}, saveState: () => {},
       localPort: () => 18787, lanEnabled: () => lanEnabled, lanPort: () => 18787,
       webPort: () => host.port, ctx: { effect: (fn) => { const off = fn(); if (typeof off === 'function') cleanups.push(off); } },

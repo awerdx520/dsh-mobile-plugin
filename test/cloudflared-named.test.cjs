@@ -380,7 +380,7 @@ test('wiring：状态对外只报 hostname/id/url，不含任何 token', () => {
   const updates = [];
   const settings = { update: async (patch) => { updates.push(patch); Object.assign(state, patch); return patch; } };
   const mounted = [];
-  const named = mountNamedCloudflare({
+  const named = mountNamedCloudflare({ allowPublicTunnels: true,
     mount: (key) => mounted.push(key),
     warn: () => {},
     state,
@@ -406,7 +406,7 @@ test('wiring：configure 落盘凭据后必须调 start 拉起进程，不能只
   const state = {};
   const settings = { update: async (patch) => { Object.assign(state, patch); return patch; } };
   let capturedRunner;
-  const named = mountNamedCloudflare({
+  const named = mountNamedCloudflare({ allowPublicTunnels: true,
     mount: (key, runnerOf) => { capturedRunner = runnerOf(); },
     warn: () => {},
     state,
@@ -433,7 +433,7 @@ test('wiring：重载时先撤掉上次留下的命名隧道地址，正在跑�
   const state = { cloudflareNamedUrl: 'https://old.example.com' };
   const updates = [];
   const settings = { update: async (patch) => { updates.push(patch); Object.assign(state, patch); return patch; } };
-  mountNamedCloudflare({
+  mountNamedCloudflare({ allowPublicTunnels: true,
     mount: () => {},
     warn: () => {},
     state,

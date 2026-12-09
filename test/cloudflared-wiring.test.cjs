@@ -55,7 +55,7 @@ function mountWith(runner, state) {
       if ('cloudflareUrl' in patch) state.cloudflareUrl = patch.cloudflareUrl;
     },
   };
-  const api = mountCloudflare({
+  const api = mountCloudflare({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state,
@@ -80,7 +80,7 @@ function mountGated(runner, state, { signals, route, beforeUpdate = () => {} }) 
     },
     watch: (fn) => { settings._watch = fn; return () => {}; },
   };
-  const api = mountCloudflare({
+  const api = mountCloudflare({ allowPublicTunnels: true,
     mount: (_label, fn) => fn(),
     warn: () => {},
     state,
