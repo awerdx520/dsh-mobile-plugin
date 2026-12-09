@@ -107,7 +107,9 @@ function assertRotatedPreviewPermission(permissionApi) {
   const { createPreviewService } = require('../lib/relay/preview.js');
   const currentRecord = { deviceId: 'phone', instanceId: 'current', permissions: [] };
   const credentials = { lookup(_token, instance) { return instance === 'current' ? currentRecord : null; } };
-  const service = createPreviewService({ authorized(req) { req.__dshRecord = credentials.lookup('token', 'current'); return true; },
+  // 换号后 authorized 不再挂当前实例的记录（旧请求里的 __dshRecord 换号即断），recordOf 只能
+  // fallback 查旧实例（previous）—— 查空必须 fail-closed 拒绝，不能当 legacy 全权放行。
+  const service = createPreviewService({ authorized(_req) { return true; },
     protectedPorts: () => new Set(), permission: permissionApi.createUpgradePermission({ credentials,
       instanceId: 'previous', presentedCredential: () => 'token' }) });
   const writes = [];
@@ -124,9 +126,11 @@ test('换号后预览不把旧实例查空误判为legacy全权，变异必须�
   const file = path.join(__dirname, '../lib/mobile/permissions.js');
   assertRotatedPreviewPermission(require(file));
   const source = fs.readFileSync(file, 'utf8');
-  const marker = "if (req && req.__dshRecord && typeof req.__dshRecord === 'object') return req.__dshRecord;";
+  // fail-closed 是这条链路的最后防线：recordOf 换号后 fallback 查旧实例必空，hasPermission 的
+  //「查空拒绝」必须拦住，否则换号后预览会被当成 legacy 全权放行（403 变放行）。
+  const marker = "if (!record || typeof record !== 'object') return false;";
   assert.ok(source.includes(marker));
   const loaded = { exports: {} };
-  new Function('require', 'module', 'exports', source.replace(marker, ''))(createRequire(file), loaded, loaded.exports);
+  new Function('require', 'module', 'exports', source.replace(marker, marker.replace('return false', 'return true')))(createRequire(file), loaded, loaded.exports);
   assert.throws(() => assertRotatedPreviewPermission(loaded.exports), assert.AssertionError);
 });
