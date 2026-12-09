@@ -4,10 +4,7 @@
 
 ## 安装
 
-```sh
-npm install dsh-remote-engine
-```
-
+不发布到 npm：直接从本仓 `packages/remote-engine` 引用（复制目录，或在启动器仓库里用本地路径依赖）。
 唯一运行时依赖是 `ws@8.23.0`（与插件一致）；其余只用 Node 内建模块。要求 Node 18 及以上。
 
 ## 用法
@@ -29,9 +26,5 @@ const controller = engine.createRemoteController({
 ## 边界
 
 包内只有客户端协议与本机入口，**不含**服务端（宿主、运行时、路由表、桌面壳、隧道助手、本地隧道），也不依赖本机 Go 助手。隧道候选通过 `createRemoteRouter` / `createRemoteController` 的 `tunnels` 参数注入。
-
-## 发布
-
-发布走 `dsh-mobile-plugin` 公开仓（WNLUO/dsh-mobile-plugin）的 OIDC 可信发布工作流，由主对话后续接入 workflow 并执行；本包自身不建 workflow、不本地 publish。
 
 测试：`cd packages/remote-engine && node --test test/*.test.cjs`，只监听 127.0.0.1。

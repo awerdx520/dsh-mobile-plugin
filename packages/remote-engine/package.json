@@ -13,10 +13,6 @@
     "url": "git+https://github.com/awerdx520/dsh-mobile-plugin.git",
     "directory": "packages/remote-engine"
   },
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org/",
-    "access": "public"
-  },
   "files": [
     "index.cjs",
     "*.cjs",
