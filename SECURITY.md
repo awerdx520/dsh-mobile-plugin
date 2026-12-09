@@ -36,3 +36,29 @@
 - 经中转 / 局域网代理转发来的请求仍先按 `local_only` 拒绝，两条守卫互不替代。
 
 这条只防「借用户浏览器打本机面板」的跨站请求，不改变控制面「只允许本机」的既有语义。
+
+## 每设备凭据 fail-closed（无记录即拒绝）
+
+移动鉴权只认每设备凭据（T1，形如 `<instanceId>.<exp>.<随机串>`），按整串 sha256 查本机凭据库：
+
+- 查到以记录为准：吊销 / 过期立即拒绝，逐台可吊销。
+- 查不到一律拒绝（fail-closed），**不再回退**旧的无状态 HMAC token（`<instanceId>.<exp>.<hmac(lanSecret)>`）。那种 token 没有记录可写、无法单设备吊销，只能靠轮换 `lanSecret` 整体作废，不满足公司环境「逐台可吊销」的要求。
+
+升级前的老 App（靠 HMAC Bearer）会掉线，重新配对即可。影响面覆盖三条入口：主进程路由守卫（`lib/mobile/auth.js`）、局域网代理（`lib/relay/lan-proxy.js`）、快照读捷径（`lib/relay/snapshot-auth.js`）。
+
+## 换身份转移券按申领上限授权
+
+通过转移券（transfer ticket）配对的新设备，权限严格取**申领时的上限**（`cap`），不再默认授予 full 全权；券没记上限的按 fail-closed 授空。手机只能收回、不能提权。
+
+## 升级包公钥不接受环境变量覆盖
+
+OTA 升级包的验签公钥不再接受环境变量覆盖（`DSH_OTA_PUBLIC_KEY_PEM` 已下线）——本地进程无法通过换公钥伪造升级包。
+
+## 内部路由恒时比较
+
+侧边栏 / 内部路由的 sidecar 令牌比较改用 `crypto.timingSafeEqual`，且空令牌一律 fail-closed（不等长、不比较）。
+
+## 上传落点与健康检查
+
+- 上传落点做 `realpath` 校验，软链逃逸出允许区（`~/.dsh/mobile-inbox`）一律拒绝。
+- `/api/mobile/v1/health` 只放行 GET/HEAD，其余方法回 405。
