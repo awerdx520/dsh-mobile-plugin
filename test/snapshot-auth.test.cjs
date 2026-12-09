@@ -5,8 +5,8 @@
  *
  * 缺陷现场（issue #7）：自建中转下，不带任何设备凭据、只带实例号请求头，就能经中转
  * `GET /sessions` / `/workspaces` 拿到 200 与完整列表——命中本地快照直接回，请求根本
- * 走不到主进程那条 401。这里钉住：没有有效凭据就不许走捷径；被吊销 / 过期的凭据即使
- * 旧的无状态令牌还能验过，也一律判否（吊销要立刻生效）。
+ * 走不到主进程那条 401。这里钉住：没有有效凭据就不许走捷径；被吊销 / 过期 / 本机查不到
+ * 记录的凭据一律判否（吊销要立刻生效，fail-closed）。
  */
 
 const assert = require('node:assert/strict');
@@ -21,12 +21,9 @@ const readSource = (relative) => {
   try { return fs.readFileSync(path.join(ROOT, relative), 'utf8'); } catch { return ''; }
 };
 
-/** 造一份假的依赖：一张 `token -> record` 的表，外加一组「无状态令牌也认」的集合。 */
-function deps({ records = {}, hmac = [] } = {}) {
-  return {
-    lookup: (presented) => records[presented] || null,
-    verifyLanToken: (token) => hmac.includes(token),
-  };
+/** 造一份假的依赖：一张 `token -> record` 的表（fail-closed 后只查每设备凭据库）。 */
+function deps({ records = {} } = {}) {
+  return { lookup: (presented) => records[presented] || null };
 }
 
 // ---------------------------------------------------------------------------
@@ -58,13 +55,13 @@ test('没有任何凭据 → 判否（匿名请求不许命中快照）', () => 
 // 2. 记录为准：被吊销 / 已过期立即判否，且不许退回旧令牌（吊销必须生效）
 // ---------------------------------------------------------------------------
 
-test('被吊销的凭据：判否，且不许拿能验过的旧令牌兜底', () => {
-  const d = deps({ records: { tok: { revokedAt: Date.now() - 1000 } }, hmac: ['tok'] });
+test('被吊销的凭据：判否（吊销立刻生效）', () => {
+  const d = deps({ records: { tok: { revokedAt: Date.now() - 1000 } } });
   assert.equal(snapshotAuthorized({ 'x-dsh-device-credential': 'tok' }, d), false);
 });
 
-test('已过期的凭据：判否，且不许拿能验过的旧令牌兜底', () => {
-  const d = deps({ records: { tok: { expiresAt: Date.now() - 1000 } }, hmac: ['tok'] });
+test('已过期的凭据：判否（过期立刻生效）', () => {
+  const d = deps({ records: { tok: { expiresAt: Date.now() - 1000 } } });
   assert.equal(snapshotAuthorized({ 'x-dsh-device-credential': 'tok' }, d), false);
 });
 
@@ -77,8 +74,8 @@ test('未过期但有未来过期时间的凭据：放行', () => {
 // 3. 本机不认识（升级前老 App / 中转签发的凭据）一律 fail-closed
 // ---------------------------------------------------------------------------
 
-test('查不到记录即使旧令牌验得过也判否（fail-closed）', () => {
-  const d = deps({ hmac: ['legacy'] });
+test('查不到本机记录一律判否（fail-closed）', () => {
+  const d = deps();
   assert.equal(snapshotAuthorized({ authorization: 'Bearer legacy' }, d), false);
 });
 
@@ -96,7 +93,7 @@ test('snapshotAuthRecord 取回命中的本机记录（含 deviceKey），无记
   const rec = snapshotAuthRecord({ 'x-dsh-device-credential': 'tok' }, d);
   assert.equal(rec, v2);
   assert.equal(rec.deviceKey, 'dk-1');
-  assert.equal(snapshotAuthRecord({ 'x-dsh-device-credential': 'tok' }, deps({ hmac: ['tok'] })), null);
+  assert.equal(snapshotAuthRecord({ 'x-dsh-device-credential': 'tok' }, deps()), null);
   assert.equal(snapshotAuthRecord({ 'x-dsh-device-credential': 'tok' }, deps({ records: { tok: { revokedAt: 1 } } })), null);
 });
 

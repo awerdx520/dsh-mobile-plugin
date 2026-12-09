@@ -193,9 +193,10 @@ nonce(12 字节) || 密文 || tag(16 字节)
 - 首选：放在 `X-Dsh-Device-Credential` 头里。
 - 兼容：作为 `Authorization: Bearer <token>` 发。
 
-宿主鉴权顺序为：`X-Dsh-Device-Credential` 头 → `Authorization: Bearer` → 旧 HMAC 令牌兜底。
-若出示的凭据在库里查得到，**以库里记录为准**（吊销或过期立即拒绝，不再回退）；查不到才回退
-到旧的无状态 HMAC 令牌。因此同一枚凭据被吊销后，不会因为"还能验 HMAC"而复生。
+宿主鉴权顺序为：`X-Dsh-Device-Credential` 头 → `Authorization: Bearer`；两条通道都只做查库判定。
+若出示的凭据在库里查得到，**以库里记录为准**（吊销或过期立即拒绝）；查不到一律拒绝
+（fail-closed），不再回退旧的无状态 HMAC 令牌。因此同一枚凭据被吊销后，不会因为"还能验 HMAC"
+而复生——旧 HMAC 兜底已整体下线，升级前的老 App 需重新配对拿每设备凭据。
 
 鉴权失败时宿主回明文 `401`，并带 `error.code` 区分原因：
 
