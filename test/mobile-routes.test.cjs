@@ -319,3 +319,23 @@ test('报名路由从 req.body 取请求体，不自己读流', () => {
   assert.ok(/const body = await readJsonBody\(req, 64 \* 1024\)/.test(body), '必须用 readJsonBody(req) 取请求体（信封的明文在 req.body，原始流已经被守卫读掉）');
   assert.ok(!/for await \(const chunk of req\)/.test(body), '别自己读请求流：信封请求的那条流已经被守卫读掉，读出来是空的');
 });
+
+/**
+ * 按工作区授权的解析器必须认新旧两个实例号。
+ *
+ * 换身份（`core.rotateIdentity`）期间新号是 `instanceId`、旧号留在 `previousInstanceId`，
+ * 手机手上那枚凭据可能还挂在旧号下。只查当前号 → 查不到记录 → 解析成「不限」→ 范围限制
+ * 对受限设备静默失效。这条钉住「和 mobile/auth.js 用同一份 `instanceIdsOf(state)`」。
+ */
+test('按工作区授权的解析器认新旧两个实例号', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'lib/routes/mobile-api.js'), 'utf8');
+  const at = source.indexOf('const allowedWorkspacesOfRequest');
+  assert.ok(at > 0, '按工作区授权的解析器不见了');
+  const block = source.slice(at, source.indexOf('sessions.setWorkspaceScopeResolver', at));
+  assert.match(block, /instanceIdsOf\(state\)/, '必须走 mobile/auth.js 的 instanceIdsOf(state)');
+  assert.doesNotMatch(
+    block,
+    /lookup\(presented,\s*String\(state\.instanceId/,
+    '不能只查当前号：过渡期里凭据可能还挂在旧号下',
+  );
+});

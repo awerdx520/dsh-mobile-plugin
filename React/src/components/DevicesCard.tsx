@@ -252,6 +252,10 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
   const [historyConfirm, setHistoryConfirm] = useState(false)
   const [historyClearing, setHistoryClearing] = useState(false)
 
+  /** 正在确认「清除工作区限制」的那台设备：null = 确认框关着。 */
+  const [scopePending, setScopePending] = useState<RelayDevice | null>(null)
+  const [scopeClearing, setScopeClearing] = useState(false)
+
   /** 最近一次历史请求的序号：晚到的旧回答不许盖掉新的那一份。 */
   const historySeq = useRef(0)
 
@@ -384,6 +388,26 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
     }
   }
 
+  /**
+   * 清除一台设备的工作区限制（`POST /api/relay/devices/workspaces` 传 `null`）。
+   *
+   * 手机只能自己收窄：收窄之后想在 App 里重新看见全部工作区，只能在这里恢复 —— 没有这一步，
+   * 用户一收窄就把自己锁死在缩小后的清单里。发完立刻重拉，别等下一轮 3 秒。
+   */
+  async function clearScope(device: RelayDevice) {
+    setScopeClearing(true)
+    try {
+      await apiPost('/api/relay/devices/workspaces', { deviceId: device.deviceId, workspaces: null }, { timeoutMs: 20_000 })
+      setScopePending(null)
+      await load()
+      notify('soft', t('panel.devices.scopeCleared', { name: nameOf(device) }))
+    } catch (error) {
+      notify('error', t('panel.devices.scopeClearFailed', { message: errorText(error) }))
+    } finally {
+      setScopeClearing(false)
+    }
+  }
+
   // 一台活设备都没有、历史里也空着（或还没读到）：整卡不摆。见文件头「为什么整卡会消失」。
   // 只要历史里有记录就得摆：踢掉最后一台手机之后，那条记录正是这一段要回答的事。
   if (devices.length === 0 && revokedCount === 0) return null
@@ -403,6 +427,11 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="text-sm text-foreground-strong">{nameOf(device)}</span>
                 <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{tierText(device.permissions)}</span>
+                {device.workspaces && device.workspaces.length > 0 ? (
+                  <Badge variant="outline" size="xs" title={device.workspaces.join('\n')}>
+                    {t('panel.devices.scopeBadge', { count: device.workspaces.length })}
+                  </Badge>
+                ) : null}
                 {device.legacy ? (
                   <Badge variant="outline" size="xs" title={t('panel.devices.legacyHint')}>
                     {t('panel.devices.legacy')}
@@ -419,6 +448,18 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
               </div>
 
               <div className="flex shrink-0 items-center gap-0.5">
+                {/* 只有被限过范围的设备才有这颗：不限的设备没有任何要恢复的东西。 */}
+                {!readOnly && device.workspaces && device.workspaces.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={scopeClearing || busy !== ''}
+                    onClick={() => setScopePending(device)}
+                  >
+                    {t('panel.devices.scopeClear')}
+                  </Button>
+                ) : null}
                 {readOnly ? null : (
                   <Button
                     variant="ghost"
@@ -600,6 +641,46 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
                 </span>
               ) : (
                 t('panel.devices.historyClear')
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 清除工作区限制：手机自己收窄过之后的唯一恢复出口。 */}
+      <AlertDialog
+        open={scopePending !== null}
+        onOpenChange={(open) => {
+          if (!open && !scopeClearing) setScopePending(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('panel.devices.scopeClearTitle')}</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogBody className="flex flex-col gap-2 text-sm">
+            <AlertDialogDescription>
+              {t('panel.devices.scopeClearConfirm', { name: nameOf(scopePending) })}
+            </AlertDialogDescription>
+            <p className="text-foreground-muted">{t('panel.devices.scopeClearHint')}</p>
+          </AlertDialogBody>
+          <AlertDialogFooter className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setScopePending(null)}>
+              {t('panel.devices.cancel')}
+            </Button>
+            <Button
+              disabled={scopeClearing}
+              onClick={() => {
+                if (scopePending) void clearScope(scopePending)
+              }}
+            >
+              {scopeClearing ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner />
+                  {t('panel.devices.scopeClearing')}
+                </span>
+              ) : (
+                t('panel.devices.scopeClear')
               )}
             </Button>
           </AlertDialogFooter>

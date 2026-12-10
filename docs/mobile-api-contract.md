@@ -363,6 +363,8 @@ hex 还是 base64），先修到全绿再联调。
 
 - `/api/mobile/v1/device-credential/revoke` — 手机自解绑。
 - `/api/mobile/v1/device-credential/upgrade` — 旧会话升级为 T1。
+- `/api/mobile/v1/device-credential/permissions` — 手机自助降档（只许收窄，提权留在电脑控制面）。
+- `/api/mobile/v1/device-credential/workspaces` — 手机自助收窄可见工作区（只许收窄；`{ workspaces: null }` 仅在不限时幂等接受）。放宽 / 清除回不限走电脑控制面 `POST /api/relay/devices/workspaces`（面板「已绑定设备」的「清除工作区限制」），手机端没有这条出口。
 - `/api/mobile/v1/sync/tickets` — 申领一次性同步券。
 - `/api/mobile/v1/sync/ack` — 换机回执的密文读写（老 `sync/inbox` 已撤）。
 
@@ -387,6 +389,11 @@ hex 还是 base64），先修到全绿再联调。
 - `/api/mobile/v1/workspaces`、`/directory/list`、`/directory/roots`、`/directory/listing`、`/directory/create`
 - `/api/mobile/v1/workspace/create`、`/delete`、`/move`、`/move-session`、`/rename`
 - `/api/mobile/v1/workspace/archive-session`、`/unarchive-session`、`/pin-session`、`/unpin-session`、`/clear-archived`
+- 按工作区授权：受限设备的 `/workspaces` 与 `/sessions` 只返回范围内条目；越界的 `/session` 回 403 `workspace-forbidden`。范围语义见 `SECURITY.md`。
+
+**审计**
+
+- `/api/mobile/v1/audit-log` — 操作审计账本（只读）：配对 / 吊销 / 换码 / 全量吊销的现场记录。
 
 **git**
 

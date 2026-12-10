@@ -470,6 +470,14 @@ export type RelayDevice = {
    * 空数组 = 明确什么都不给。
    */
   permissions: string[] | null
+  /**
+   * 这台设备被限定的工作区（`null` / 缺省 = 不限）。
+   *
+   * 它是「这台手机在 App 里看得见哪些工作区」，不是鉴权边界：范围外的请求照样由宿主逐条判断，
+   * 这里只影响手机端拿到的那张工作区清单。手机自助收窄只会让这张表变小，恢复要靠电脑端
+   * （`POST /api/relay/devices/workspaces`，传 `null` 清除）。
+   */
+  workspaces?: string[] | null
   expiresAt: number
 }
 

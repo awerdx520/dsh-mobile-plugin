@@ -13,5 +13,8 @@ dist/
 *.tsbuildinfo
 .build/
 
+# 测试时临时指定的 npm 缓存（公司网络下 ~/.npm 只读，见 README 排查说明）
+.npm-cache/
+
 # macOS
 .DS_Store

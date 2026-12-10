@@ -420,8 +420,10 @@ test('sessions.js 只剩会话列表，每个子模块各守一个领域', () =>
 
   // 导出面看着别缩水：sessions.js 仍是 lib/mobile 下被引用最多的模块（stream / credentials /
   // skills / subagents / workspaces / host-settings 全从它取东西）。下面这份是拆分前的
-  // 37 个名字加 2026-10 的单图重取 handler（handleSessionAttachment）= 38，一个不多一个不少——
-  // 多一个说明有人把内部细节漏出来了，少一个说明有人顺手删了别的模块还要的东西。
+  // 37 个名字加 2026-10 的单图重取 handler（handleSessionAttachment）= 38，加正文水位探针
+  // （handleSessionHead）= 39，加按工作区授权的范围解析注入（setWorkspaceScopeResolver，装配层
+  // 在 mobile-api.js 里调）= 40，一个不多一个不少——多一个说明有人把内部细节漏出来了，
+  // 少一个说明有人顺手删了别的模块还要的东西。
   const FACADE = [
     'callSessions', 'buildSessionsResponse', 'SESSIONS_PREVIEW_LIMIT', 'buildMessagesSnapshot',
     'buildStatsSnapshot', 'buildSingleSessionMirror', 'buildMirrorWarmSnapshots', 'buildModelsSnapshot',
@@ -434,10 +436,12 @@ test('sessions.js 只剩会话列表，每个子模块各守一个领域', () =>
     'handleSessionSearch', 'handleAgentPresets', 'handleNew', 'handleGoalAction', 'handleQueueUpdate',
     // 正文水位探针（App 进对话前问「正文到哪了」）：现读一小段宿主日志尾巴算消息水位。
     'handleSessionHead',
+    // 按工作区授权：装配层把「这台设备能看到哪些工作区」的解析器注入进来。
+    'setWorkspaceScopeResolver',
   ];
   const table = sessions.slice(sessions.indexOf('module.exports = {'));
   const exported = [...table.matchAll(/^  ([A-Za-z_]\w*),$/gm)].map((m) => m[1]);
-  assert.deepEqual(exported.sort(), [...FACADE].sort(), 'sessions.js 的导出面变了（拆分前 37 个，加单图重取与正文水位探针后 39 个）');
+  assert.deepEqual(exported.sort(), [...FACADE].sort(), 'sessions.js 的导出面变了（拆分前 37 个，加单图重取、正文水位探针与范围解析注入后 40 个）');
   // 实现必须来自子模块：导出表里出现一个本文件没 require 过的名字，就有人手抄了一份。
   const prelude = sessions.slice(0, sessions.indexOf('module.exports = {'));
   for (const name of exported) {
