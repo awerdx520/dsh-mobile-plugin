@@ -256,6 +256,17 @@ export type StatusView = {
    * `ipv4-only`（只用 IPv4，且不再上报 IPv6 直连候选）。老宿主不回这一格，按 `auto` 处理。
    */
   ipVersionPolicy?: 'auto' | 'ipv4-first' | 'ipv4-only'
+  /**
+   * 公网穿透线路（cloudflared / frpc 等）是否按安全策略放行。false = 被环境变量禁用，
+   * 面板据此展示「已按安全策略禁用」而不是假装这些线路可用。老宿主没有这一格。
+   */
+  publicTunnelsAllowed?: boolean
+  /**
+   * 传输层加密事实（见插件侧 lib/relay/status.js 的 encryption 字段）：中转这条出站链路
+   * 走没走 TLS（wss/https 为加密，ws/http 为明文）。局域网直连是明文 HTTP + HMAC 鉴权，
+   * 这里只报中转那一条的传输加密。老宿主没有这一格。
+   */
+  encryption?: { relayTls: boolean; relayUrl: string }
 }
 
 /** `/api/relay/addresses` 里一条地址。 */

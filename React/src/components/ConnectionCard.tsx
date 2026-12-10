@@ -161,6 +161,20 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
   const tcpTarget = (addressBook?.manualTcp ?? '').trim()
   // 本地 frpc 进程跑没跑（宿主 status.frp）。配了地址不等于通了——只有进程真在跑才算这条活了。
   const frp = status.frp ?? null
+  // 连接方式分层（2026-12-10）：把本机提供的连接方式按「局域网 / 中转 / 直连隧道 / 点对点 /
+  // 内网穿透」汇总成一行，一眼看到当前哪些通道是活的、走的是哪一层。
+  const activeChannels: string[] = []
+  if ((status.lan?.port ?? 0) > 0) activeChannels.push(t('panel.connection.channelLan'))
+  if (tunnel.state === 'connected') activeChannels.push(t('panel.connection.channelRelay'))
+  if (tailcat?.ready) activeChannels.push(t('panel.connection.channelTailcat'))
+  if (p2p?.active) activeChannels.push(t('panel.connection.channelP2p'))
+  if (frp?.running) activeChannels.push(t('panel.connection.channelFrp'))
+  if (cloudflare?.running) activeChannels.push(t('panel.connection.channelCloudflare'))
+  const activeChannelsText = activeChannels.length ? activeChannels.join(' · ') : t('panel.connection.channelsNone')
+  // 传输加密（2026-12-10）：中转这条出站链路走没走 TLS；老宿主没有这一格（undefined）时不画行。
+  const relayTls = status.encryption?.relayTls
+  // 公网穿透是否被安全策略禁用（2026-12-10）：false 明确=禁用，undefined 老宿主=不画提示。
+  const publicTunnelsBlocked = status.publicTunnelsAllowed === false
   // FRP 的三种「有东西」：已启用（老宿主缺 enabled 时按 configPresent 认）、正在动、仅导入了配置。
   const frpEnabled = frp?.enabled === true || (frp?.enabled === undefined && frp?.configPresent === true)
   const frpConfigured = frp?.configPresent === true || frpEnabled || Boolean(frp?.running || frp?.starting || frp?.retrying)
@@ -231,6 +245,19 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
         >
           <ToneValue tone={tunnelTone(tunnel.state)} text={tunnelText(tunnel.state)} />
         </InfoRow>
+        <InfoRow label={t('panel.connection.channels')}>
+          <ToneValue tone={activeChannels.length ? 'ok' : 'off'} text={activeChannelsText} />
+        </InfoRow>
+        {typeof relayTls === 'boolean' ? (
+          <InfoRow label={t('panel.connection.transportEncryption')} tone={relayTls ? 'ok' : 'warn'}>
+            {relayTls ? t('panel.connection.transportTls') : t('panel.connection.transportPlain')}
+          </InfoRow>
+        ) : null}
+        {publicTunnelsBlocked ? (
+          <InfoRow label={t('panel.connection.publicTunnels')} tone="warn">
+            {t('panel.connection.publicTunnelsBlocked')}
+          </InfoRow>
+        ) : null}
         {tailcat ? (
           <InfoRow
             label={t('panel.tailcat.title')}

@@ -124,6 +124,28 @@ function channelText(channel: string): string {
 }
 
 /**
+ * 权限位数组 → 档位名。`null`/`undefined` = 老凭据没写这一格（未知）；`[]` = 明确什么都不给
+ * （transfer 券授空，一眼标出来，不用去猜）；其余按「全权 / 审批 / 只读 / 自定义」归类。
+ *
+ * 这套判据必须跟宿主 `lib/mobile/permissions.js` 的三档枚举对齐（full=全 10 位、
+ * approve=[view, files.read, approve]、readonly=[view, files.read]），别另造一套档位——
+ * 否则面板说「审批」、宿主按「只读」执行，就误导了。非标准组合落到「{count} 项权限」。
+ */
+export function tierText(permissions: string[] | null | undefined): string {
+  if (!permissions) return t('panel.devices.tierUnknown')
+  if (permissions.length === 0) return t('panel.devices.tierNone')
+  const set = new Set(permissions)
+  const ALL = ['view', 'files.read', 'input', 'dispatch', 'approve', 'operate', 'files.write', 'transfer', 'manage', 'config']
+  const APPROVE = ['view', 'files.read', 'approve']
+  const READONLY = ['view', 'files.read']
+  const same = (tier: string[]) => tier.length === set.size && tier.every((p) => set.has(p))
+  if (same(ALL)) return t('panel.devices.tierFull')
+  if (same(APPROVE)) return t('panel.devices.tierApprove')
+  if (same(READONLY)) return t('panel.devices.tierReadonly')
+  return t('panel.devices.tierCustom', { count: permissions.length })
+}
+
+/**
  * 历史保留多久：与宿主 `HISTORY_RETENTION_MS`（凭据库的 30 天清理窗口）是同一个数。
  *
  * 这里写死的是**天数**而不是那串毫秒：这句话只是告诉人「翻不到更早的」，不该跟着宿主
@@ -380,6 +402,12 @@ export function DevicesCard({ busy, fill = false, bare = false, title, readOnly 
               {/* 一行说完：名字 + 档位 + 平台 / 通道 / 最近连接；旧绑定、系统版本、加密这些不摆。 */}
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="text-sm text-foreground-strong">{nameOf(device)}</span>
+                <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{tierText(device.permissions)}</span>
+                {device.legacy ? (
+                  <Badge variant="outline" size="xs" title={t('panel.devices.legacyHint')}>
+                    {t('panel.devices.legacy')}
+                  </Badge>
+                ) : null}
                 <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-foreground-muted">
                   <span>{platformText(device.platform)}</span>
                   <span aria-hidden>·</span>

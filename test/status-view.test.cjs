@@ -133,3 +133,18 @@ test('hostMetadata 只有一个版本来源（包自己的 package.json）', () 
   assert.equal(meta.appVersion, require('../package.json').version);
   assert.equal(meta.osVersion, require('node:os').release());
 });
+
+test('status() 暴露公网穿透放行与中转传输加密事实', () => {
+  // 环境变量未设置 → 公网穿透禁止（公司环境开箱即符合「不暴露到公网」要求）。
+  const status = createStatusView(baseDeps())();
+  assert.equal(status.publicTunnelsAllowed, false);
+  // baseDeps 的中转地址是 wss:// → 传输加密成立。
+  assert.equal(status.encryption.relayTls, true);
+  assert.equal(status.encryption.relayUrl, 'wss://relay.example');
+  // 注入放行开关后如实回报。
+  const allowed = createStatusView(baseDeps({ getPublicTunnelsAllowed: () => true }))();
+  assert.equal(allowed.publicTunnelsAllowed, true);
+  // ws://（明文 WebSocket）不算 TLS。
+  const plain = createStatusView(baseDeps({ state: { ...baseDeps().state, relayUrl: 'ws://relay.example' } }))();
+  assert.equal(plain.encryption.relayTls, false);
+});
