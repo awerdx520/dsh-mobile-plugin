@@ -89,7 +89,7 @@ test('漂移可沿用已有端口策略的账，不必从两个端口重算', ()
 test('三条线路落点：绕开走专属入口，已有隧道留在它自己的端口', () => {
   const bypass = guard.signalsOf({ requestedPort: 18787, boundPort: 18787, loopbackBlocked: true });
   const calm = guard.signalsOf({ requestedPort: 18787, boundPort: 18787, loopbackBlocked: false });
-  for (const provider of ['cloudflare', 'frp', 'zeronews']) {
+  for (const provider of ['cloudflare', 'frp']) {
     assert.equal(guard.tunnelPortOf({ ingressPort: 41081, lanPort: 18787, signals: bypass, provider }), 41081, `${provider} 绕开后落到专属入口`);
     assert.equal(guard.tunnelPortOf({ ingressPort: 41081, lanPort: 18787, signals: calm, provider }), 18787, `${provider} 没绕开就保持局域网端口`);
   }
@@ -116,7 +116,6 @@ test('兜底原因码：有可用线路不重复起，cloudflared 不在如实�
   assert.equal(guard.fallbackReasonOf({ ...base, hasUsableRoute: false, cloudflareAvailable: false }), 'cloudflare-unavailable');
   assert.equal(guard.fallbackReasonOf({ ...base, hasUsableRoute: false, portLocked: true }), 'port-locked');
   assert.equal(guard.fallbackReasonOf({ ...base, hasUsableRoute: false, externalTarget: true }), 'external-target');
-  assert.equal(guard.fallbackReasonOf({ ...base, hasUsableRoute: false, provider: 'zeronews', hasLegacyTunnel: true }), 'zeronews-stale');
   assert.equal(guard.fallbackReasonOf({ ...base, hasUsableRoute: false }), 'port-conflict');
   assert.throws(() => {
     const mutated = loadMutated(src => replaceOnce(src, 'if (input.hasUsableRoute === true) return \'\';', ''));
@@ -135,7 +134,7 @@ test('线路级问题码：兜底顶上时仍说出旧隧道落点、外部目�
     signals: bypass, ingressPort: 41081, hasUsableRoute: true, cloudflareAvailable: true,
     hasLegacyTunnel: true, legacyTunnelPort: 18787,
   };
-  assert.equal(guard.routeIssueOf(base).routeIssue, 'zeronews-stale', '兜底已顶上也要让用户看见旧隧道落在旧端口');
+  assert.equal(guard.routeIssueOf(base).routeIssue, '', '没外部目标也没端口被抢时不给线路码');
   assert.equal(guard.routeIssueOf(base).fallbackReason, '', '有可用路线时不报兜底失败');
   assert.equal(guard.routeIssueOf({ ...base, legacyTunnelPort: 41081, externalTarget: true }).routeIssue,
     'external-target', '旧隧道落点对了就报外部手填目标');
@@ -151,13 +150,9 @@ test('线路级问题码：兜底顶上时仍说出旧隧道落点、外部目�
     assert.equal(mutated.routeIssueOf(blocked).routeIssue, 'cloudflare-unavailable');
   }, assert.AssertionError, '丢掉兜底码必须转红');
   assert.throws(() => {
-    const mutated = loadMutated(src => replaceOnce(src, '!== ingressPort)', '=== ingressPort)'));
-    assert.equal(mutated.routeIssueOf(base).routeIssue, 'zeronews-stale');
-  }, assert.AssertionError, '不比旧隧道落点必须转红');
-  assert.throws(() => {
     const mutated = loadMutated(src => replaceOnce(src,
-      "else if (signals.needsBypass === true && input.externalTarget === true) routeIssue = 'external-target';",
-      "else if (false) routeIssue = 'external-target';"));
+      "if (signals.needsBypass === true && input.externalTarget === true) routeIssue = 'external-target';",
+      "if (false) routeIssue = 'external-target';"));
     assert.equal(mutated.routeIssueOf({ ...base, legacyTunnelPort: 41081, externalTarget: true }).routeIssue, 'external-target');
   }, assert.AssertionError, '漏掉外部手填目标必须转红');
 });
@@ -177,8 +172,8 @@ test('配了外部转发不等于端口被抢：健康线路不弹冲突，真�
     '真绕开时外部手填目标的提示必须保留');
   assert.throws(() => {
     const mutated = loadMutated(src => replaceOnce(src,
-      'else if (signals.needsBypass === true && input.externalTarget === true) routeIssue = \'external-target\';',
-      'else if (input.externalTarget === true) routeIssue = \'external-target\';'));
+      'if (signals.needsBypass === true && input.externalTarget === true) routeIssue = \'external-target\';',
+      'if (input.externalTarget === true) routeIssue = \'external-target\';'));
     assert.equal(mutated.routeIssueOf({ ...healthy, signals: bypass }).routeIssue, 'external-target',
       '真绕开在去掉门槛的变异版上仍然报外部目标');
     assert.equal(mutated.routeIssueOf(healthy).routeIssue, '', '去掉绕开门槛必须转红');

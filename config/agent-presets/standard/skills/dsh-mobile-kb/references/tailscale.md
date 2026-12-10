@@ -31,7 +31,7 @@ Tailscale 的地址不会被 App 当局域网候选自动发现：它的 `100.64
 
 ## 国内海外不一样，别拿一台当通用
 
-- Tailscale 的协调服务器和 DERP 中继主要在海外。国内网络下可能连不上协调服务、或走 DERP 中继很慢甚至不通，需要自建 headscale / DERP，或改用国内线路（ZeroNews、节点小宝等，见 `references/zeronews.md`、`references/jdxb.md`）。
+- Tailscale 的协调服务器和 DERP 中继主要在海外。国内网络下可能连不上协调服务、或走 DERP 中继很慢甚至不通，需要自建 headscale / DERP。
 - 手机开着 Tailscale 的 VPN 时，通常不能同时开别的 VPN / 代理，二选一。
 - `100.64/10` 只在用户自己的 tailnet 内可达，不是公网地址，换一台没进这个网的手机会连不上。
 

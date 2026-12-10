@@ -4,7 +4,6 @@
 // 2026-11-28：状态契约与配置补丁补 `ipVersionPolicy`（出站协议族：auto / ipv4-first / ipv4-only）。
 // 2026-11-25：状态契约补回环入口端口、绕开标记、冲突形态与兜底原因码（老宿主缺格按缺省）。
 // 2026-11-25：自检的直连那一格带回环 health 结果，端口被抢也能看得见。
-// 2026-11-24：ZeroNews 的「彻底清理」端点（断开之外单独一条，面板二次确认后调用）。
 // 本机面板状态包含 Tailcat 内部落点端口，反馈可区分监听与助手就绪。
 // 本机面板读取真实上报去向，并区分入口恢复与 FRP 启用、启动、待重试状态。
 // Cloudflare 兜底隧道：状态读 `/api/relay/status` 的 cloudflare 格，开关走 start/stop 两条管理路由。
@@ -134,24 +133,6 @@ export type CloudflareActionReply = {
 } & Partial<Omit<CloudflareStatus, 'error'>>
 
 /**
- * ZeroNews 线路此刻的状态（控制面 `/api/relay/status` 的 `zeroNews` 字段）。
- * 厂商现行流程只用浏览器 login、不用 token：phase 走到 connected 时 url 才是可用域名。
- * 老宿主没有这一格时按 null 处理。
- */
-export type ZeroNewsStatus = {
-  available: boolean
-  running: boolean
-  /** off | installing | login | starting | connecting | connected | error */
-  phase: string
-  url: string
-  error: string
-  /** 这个错误还值不值得自动重试；false 表示配额满 / 被拒 / token 冲突这类确定性错误。 */
-  retryable?: boolean
-  /** 这台机器的客户端有没有账户身份（token 写过 / 以前登录过）：面板据此决定还显不显示粘贴框。 */
-  configured?: boolean
-}
-
-/**
  * 手机↔本机这条连接的累计字节（宿主 `lib/relay/traffic-stats.cjs`）。
  * `sentBytes` 本机发出（上行 / 总发送），`receivedBytes` 本机收到（下行 / 总接收）。
  * 老宿主没有这一格，读成 undefined 时按没有流量处理。
@@ -167,7 +148,7 @@ export type TrafficSample = { at: number; sentBytes: number; receivedBytes: numb
 export type TrafficSeries = TrafficView & { samples: TrafficSample[] }
 
 /** 端口冲突之后兜底仍不可用的原因码；空串表示目前没有待用户处理的问题。 */
-export type LanFallbackReason = '' | 'port-conflict' | 'external-target' | 'zeronews-stale' | 'cloudflare-unavailable' | 'port-locked'
+export type LanFallbackReason = '' | 'port-conflict' | 'external-target' | 'cloudflare-unavailable' | 'port-locked'
 
 /** 老宿主没有原因码那一格：读成空串，别拿 undefined 去弹窗。 */
 export function lanFallbackReason(status: StatusView | null): LanFallbackReason {
@@ -212,8 +193,6 @@ export type StatusView = {
   frp?: FrpStatus | null
   /** Cloudflare 兜底隧道：cloudflared 装没装、跑没跑（见 lib/cloudflared/runner.cjs）；老宿主没有这一格，按 null 处理。 */
   cloudflare?: CloudflareStatus | null
-  /** ZeroNews 线路：本地客户端装没装、登没登录、隧道通没通；老宿主没有这一格，按 null 处理。 */
-  zeroNews?: ZeroNewsStatus | null
   lan: {
     enabled: boolean
     port: number
@@ -231,7 +210,7 @@ export type StatusView = {
     conflict?: '' | 'occupied' | 'shadowed'
     /**
      * 自动绕开与兜底之后仍不可用的原因码：'' | 'port-conflict' | 'external-target' |
-     * 'zeronews-stale' | 'cloudflare-unavailable' | 'port-locked'。
+     * 'cloudflare-unavailable' | 'port-locked'。
      * 老宿主没有这一格时读成 ''（没有 unresolved 的问题）。
      */
     fallbackReason?: LanFallbackReason
@@ -685,7 +664,7 @@ export type SelfCheck = {
 export type PairingCheckRow = {
   kind: 'lan' | 'direct' | 'route' | 'relay' | 'tcp'
   url: string
-  /** 服务商线路的名字（`ZeroNews` 之类）。 */
+  /** 服务商线路的名字（`FRP` 之类）。 */
   name?: string
   /** `tcp` 类走的是裸连接，不是 HTTP。 */
   transport?: 'tcp'
@@ -923,7 +902,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   '\u7f3a\u5c11 frpc \u914d\u7f6e': 'panel.error.frpConfigMissing',
   '\u65e7 INI \u683c\u5f0f\u4e0d\u80fd\u8fd0\u884c\uff0c\u8bf7\u8ba9\u670d\u52a1\u5546\u63d0\u4f9b TOML \u6216 JSON \u914d\u7f6e': 'panel.error.frpIniUnsupported',
   '\u8fd9\u53f0\u5bbf\u4e3b\u6ca1\u6709\u63a5\u5165 Cloudflare \u96a7\u9053\u80fd\u529b': 'panel.error.cloudflareUnavailable',
-  '\u8fd9\u53f0\u5bbf\u4e3b\u6ca1\u6709\u63a5\u5165 ZeroNews \u7ebf\u8def\u80fd\u529b': 'panel.error.zeronewsUnavailable',
   '\u5f53\u524d\u540e\u53f0\u670d\u52a1\u4e0d\u652f\u6301\u4e3b\u52a8\u91cd\u8fde': 'panel.error.reconnectUnavailable',
   '\u914d\u5bf9\u72b6\u6001\u5df2\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u83b7\u53d6\u4e8c\u7ef4\u7801': 'panel.error.pairingStale',
   '\u8fd9\u53f0\u5bbf\u4e3b\u6ca1\u6709\u63a5\u5165 Cloudflare \u547d\u540d\u96a7\u9053\u80fd\u529b': 'panel.error.cloudflareUnavailable',
@@ -948,7 +926,6 @@ const ERROR_CODES: Record<string, string> = {
   'cf_rate_limit': 'panel.error.unknown',
   'cf_not_configured': 'panel.error.unknown',
   'cf_creds_missing': 'panel.error.unknown',
-  'zeronews-unavailable': 'panel.error.zeronewsUnavailable',
   'update_unavailable': 'panel.error.updateUnavailable',
   'ota_unavailable': 'panel.error.otaUnavailable',
   'bad-request': 'panel.error.badRequest',

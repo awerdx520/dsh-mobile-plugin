@@ -65,15 +65,15 @@ function stateOf(extra) {
 test('码里要拨的地址：服务商线路优先于同名局域网副本，TCP 单独一类', () => {
   const targets = targetsOf({
     relayUrl: 'https://relay.example.com',
-    lanUrls: ['http://192.168.1.5:18787', 'https://zeronews.example.com', 'http://192.168.1.5:18787/'],
+    lanUrls: ['http://192.168.1.5:18787', 'https://frp.example.com', 'http://192.168.1.5:18787/'],
     directUrl: 'http://my-house.example.com:18787',
-    routes: [{ url: 'https://zeronews.example.com/', transport: 'http', name: 'ZeroNews' }],
+    routes: [{ url: 'https://frp.example.com/', transport: 'http', name: 'FRP' }],
     tcpUrl: '192.168.1.5:18787',
   })
-  const zeronews = targets.filter((row) => row.url === 'https://zeronews.example.com')
-  assert.equal(zeronews.length, 1, '同一串地址只拨一次')
-  assert.equal(zeronews[0].kind, 'route', '留下带名字的服务商线路，不留匿名副本')
-  assert.equal(zeronews[0].name, 'ZeroNews')
+  const frp = targets.filter((row) => row.url === 'https://frp.example.com')
+  assert.equal(frp.length, 1, '同一串地址只拨一次')
+  assert.equal(frp[0].kind, 'route', '留下带名字的服务商线路，不留匿名副本')
+  assert.equal(frp[0].name, 'FRP')
   assert.equal(targets.find((row) => row.kind === 'tcp').url, 'tcp://192.168.1.5:18787')
   assert.equal(targets.filter((row) => row.kind === 'lan').length, 1, '局域网条目末尾斜杠不影响去重')
 })

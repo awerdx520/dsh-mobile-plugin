@@ -222,9 +222,9 @@ test('面板的地址库把「现在选的是哪条」报出来，界面才回�
  */
 function controlRoutes({ state = {}, settingsCalls = [], notifyCalls = [], credentials: credentialStore,
   localOnly = (_method, handler) => handler, trustedLocalUi = () => true, dropDeviceStreams = () => 0, getPluginRuntime = () => null,
-  reconnectTunnel, frp, tailcat, cloudflare, zeroNews, p2p, syncSidecar = async () => {},
-  // 公网暴露策略：这些用例钉的是路由怎么读写，不钉策略本身；给个放行让节点小宝之类
-  // 需要「已允许穿透」的用例照常跑，策略拒绝另由 exposure-policy / 新增用例覆盖。
+  reconnectTunnel, frp, tailcat, cloudflare, p2p, syncSidecar = async () => {},
+  // 公网暴露策略：这些用例钉的是路由怎么读写，不钉策略本身；给个放行让需要
+  // 「已允许穿透」的用例照常跑，策略拒绝另由 exposure-policy / 新增用例覆盖。
   allowPublicTunnels = () => true,
   registerRoutes = registerControlPlaneRoutes } = {}) {
   const table = new Map();
@@ -255,7 +255,6 @@ function controlRoutes({ state = {}, settingsCalls = [], notifyCalls = [], crede
     frp,
     tailcat,
     cloudflare,
-    zeroNews,
     p2p,
     allowPublicTunnels,
     sidecarToken: 'test',
@@ -499,7 +498,7 @@ test('行为：只配一家服务商线路时能出码，一条都没有时如�
   const state = {
     enabled: true, instanceId: 'i1', pairingCode: '123456', pairingTicket: 't'.repeat(43),
     relayUrl: '', relayUrls: [], lanEnabled: false, lanPort: 18787,
-    zeroNewsUrl: 'https://zero.example.com',
+    frpUrl: 'https://frp.example.com',
   };
   const table = controlRoutes({ state });
   const res = {};
@@ -510,7 +509,7 @@ test('行为：只配一家服务商线路时能出码，一条都没有时如�
   // 一条线路都没有的机器：码里不再塞内置地址，判定如实拒绝；判据没放宽，是码里真没地址。
   // lanPort=0 让这个现场不产出 IPv6 候选 —— 否则真机自带的公网 IPv6 会被当成一条线路
   // （IPv6 从 2026-11-29 起算可用配对地址），「空配置」就不成立了。
-  const none = controlRoutes({ state: { ...state, zeroNewsUrl: '', lanPort: 0 } });
+  const none = controlRoutes({ state: { ...state, frpUrl: '', lanPort: 0 } });
   const bare = {};
   await none.get('/api/relay/pairing')({ method: 'GET', url: '/api/relay/pairing' }, bare);
   assert.equal(bare.status, 409, '空配置不再靠内置兜底出码');
@@ -986,160 +985,6 @@ test('Cloudflare 停止成功回 ok 并带上当前状态', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.ok, true);
   assert.equal(res.body.running, false);
-});
-
-test('ZeroNews 公网地址路由：本机客户端在跑时回可用隧道，读不到也按 200 如实回', async () => {
-  const nativeRequire = createRequire(CONTROL_PLANE);
-  const registerRoutes = networkRoutesModule(source => source, {
-    require(id) {
-      // 探针结果由注入假体给，测试不依赖本机是否真的装了 ZeroNews。
-      if (id === '../zeronews/probe.cjs') return {
-        readZeroNewsEndpoints: async () => ({ ok: true, urls: ['https://zn.takin.cc'], available: true, error: '' }),
-      };
-      return nativeRequire(id);
-    },
-  });
-  const table = controlRoutes({ state: {}, registerRoutes });
-  const res = {};
-  await table.get('/api/relay/zeronews/endpoints')({}, res);
-  assert.equal(res.status, 200);
-  assert.equal(res.body.ok, true);
-  assert.deepEqual(res.body.urls, ['https://zn.takin.cc']);
-  assert.equal(res.body.available, true);
-});
-
-test('ZeroNews 彻底清理：有清理能力才做，失败按 200 把 ok / error 如实带回', async () => {
-  let calls = 0;
-  const table = controlRoutes({ state: {}, zeroNews: {
-    purge: async () => { calls += 1; return { ok: false, reset: { attempted: true, ok: false, error: 'need admin' }, cacheRemoved: false, error: 'need admin' }; },
-  } });
-  const res = {};
-  await table.get('/api/relay/zeronews/purge')({}, res);
-  assert.equal(res.status, 200);
-  assert.equal(res.body.ok, false);
-  assert.match(res.body.error, /need admin/);
-  assert.equal(calls, 1);
-
-  const missing = controlRoutes({ state: {} });
-  const unavailable = {};
-  await missing.get('/api/relay/zeronews/purge')({}, unavailable);
-  assert.equal(unavailable.status, 503);
-  assert.equal(unavailable.body.error.code, 'zeronews-unavailable');
-});
-
-test('节点小宝线路：设备端在跑时报安装与绑定状态，顺带把已填的地址回给面板', async () => {
-  const nativeRequire = createRequire(CONTROL_PLANE);
-  const registerRoutes = networkRoutesModule(source => source, {
-    require(id) {
-      // 设备端状态由注入假体给，测试不依赖本机是否真的装了节点小宝。
-      if (id === '../jdxb/probe.cjs') return {
-        readStatus: async () => ({ supported: true, installed: true, bound: true, peerid: 'ABC', tun: 'fail', port: 2080, error: '' }),
-        readBindUrl: async () => ({ ok: true, url: 'https://yc.iepose.com/bind', error: '' }),
-        lineOf: (value) => (value ? { url: 'nb.nblink.cc:15565', transport: 'tcp' } : null),
-      };
-      return nativeRequire(id);
-    },
-  });
-  const table = controlRoutes({ state: { jdxbUrl: 'nb.nblink.cc:15565' }, registerRoutes });
-  const res = {};
-  await table.get('/api/relay/jdxb/status')({}, res);
-  assert.equal(res.status, 200);
-  assert.equal(res.body.installed, true);
-  assert.equal(res.body.bound, true);
-  assert.equal(res.body.url, 'nb.nblink.cc:15565');
-});
-
-test('节点小宝绑定链接：未绑时把设备端的跳转目标交出去，已绑不再去要', async () => {
-  let binds = 0;
-  const make = (bound) => {
-    const nativeRequire = createRequire(CONTROL_PLANE);
-    const registerRoutes = networkRoutesModule(source => source, {
-      require(id) {
-        if (id === '../jdxb/probe.cjs') return {
-          readStatus: async () => ({ supported: true, installed: true, bound, peerid: bound ? 'ABC' : '', tun: 'fail', port: 2080, error: '' }),
-          readBindUrl: async () => { binds += 1; return { ok: true, url: 'https://yc.iepose.com/bind', error: '' }; },
-        };
-        return nativeRequire(id);
-      },
-    });
-    return controlRoutes({ state: {}, registerRoutes });
-  };
-  const unbound = {};
-  await make(false).get('/api/relay/jdxb/bind')({}, unbound);
-  assert.equal(unbound.body.url, 'https://yc.iepose.com/bind');
-  assert.equal(unbound.body.bound, false);
-  const before = binds;
-  const bound = {};
-  await make(true).get('/api/relay/jdxb/bind')({}, bound);
-  assert.equal(bound.body.bound, true);
-  assert.equal(bound.body.url, '');
-  assert.equal(binds, before, '已绑的设备不该再去要绑定链接');
-});
-
-test('节点小宝一键安装：装成系统服务后如实回报，失败按 500 带回原因', async () => {
-  const nativeRequire = createRequire(CONTROL_PLANE);
-  const make = (result) => networkRoutesModule(source => source, {
-    require(id) {
-      if (id === '../jdxb/provision.cjs') return {
-        install: async () => result,
-        installedSync: () => Boolean(result.installed),
-      };
-      return nativeRequire(id);
-    },
-  });
-  const okTable = controlRoutes({ state: {}, registerRoutes: make({ ok: true, installed: true, started: true, error: '' }) });
-  const ok = {};
-  await okTable.get('/api/relay/jdxb/install')({}, ok);
-  assert.equal(ok.status, 200);
-  assert.equal(ok.body.started, true);
-  assert.equal(ok.body.service.installed, true);
-  const badTable = controlRoutes({ state: {}, registerRoutes: make({ ok: false, installed: false, started: false, error: '授权被取消，设备端没有安装' }) });
-  const bad = {};
-  await badTable.get('/api/relay/jdxb/install')({}, bad);
-  assert.equal(bad.status, 500, '装不上不能回 200');
-  assert.match(bad.body.error, /取消/);
-});
-
-test('节点小宝线路地址：写「域名:端口」归一后落盘且不触发重配，坏地址与清空各有回法', async () => {
-  const settingsCalls = [];
-  const notifyCalls = [];
-  const state = {};
-  const table = controlRoutes({ state, settingsCalls, notifyCalls });
-  const ok = {};
-  await table.get('/api/relay/jdxb/url')({ body: { url: 'https://weadsad.iepose.cn/' } }, ok);
-  assert.equal(ok.status, 200);
-  assert.equal(ok.body.url, 'https://weadsad.iepose.cn');
-  assert.equal(ok.body.transport, 'http', '网页服务那条是 https 地址，按 http 线路报');
-  const tcp = {};
-  await table.get('/api/relay/jdxb/url')({ body: { url: 'nb.nblink.cc:15565' } }, tcp);
-  assert.equal(tcp.body.url, 'nb.nblink.cc:15565');
-  assert.equal(tcp.body.transport, 'tcp');
-  assert.equal(notifyCalls.at(-1), false, '线路地址不进 sidecar 配置，别触发重配');
-  const bad = {};
-  await table.get('/api/relay/jdxb/url')({ body: { url: 'nb.nblink.cc' } }, bad);
-  assert.equal(bad.status, 400, '缺端口的地址拨不通，必须挡住');
-  const badUrl = {};
-  await table.get('/api/relay/jdxb/url')({ body: { url: 'ftp://x' } }, badUrl);
-  assert.equal(badUrl.status, 400);
-  const cleared = {};
-  await table.get('/api/relay/jdxb/url')({ body: { url: '' } }, cleared);
-  assert.equal(cleared.status, 200);
-  assert.equal(state.jdxbUrl, '', '空串 = 撤掉这条线路');
-});
-
-test('节点小宝绑定链接：必须手动接管跳转，跟过去就只剩网页没有地址', async () => {
-  const { readBindUrl } = require('../lib/jdxb/probe.cjs');
-  let seen = null;
-  const result = await readBindUrl({
-    port: 2080,
-    fetchImpl: async (url, init) => {
-      seen = { url, init };
-      return { ok: false, headers: { get: (key) => (String(key).toLowerCase() === 'location' ? 'https://yc.iepose.com/jdxb_server_pc_v3/?pid=X' : '') } };
-    },
-  });
-  assert.equal(result.ok, true);
-  assert.equal(result.url.startsWith('https://yc.iepose.com/'), true);
-  assert.equal(seen.init.redirect, 'manual', '跟着 302 跳过去就拿不到那个地址了');
 });
 
 async function probeCleanupContract(mutate) {

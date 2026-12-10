@@ -23,11 +23,11 @@ import type { LanFallbackReason } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
 
 /** 需要用户出手的原因码；端口已被自动绕开、或兜底正好可用时不骚扰。 */
-export type PortConflictReason = Extract<LanFallbackReason, 'port-locked' | 'external-target' | 'cloudflare-unavailable' | 'zeronews-stale'>
+export type PortConflictReason = Extract<LanFallbackReason, 'port-locked' | 'external-target' | 'cloudflare-unavailable'>
 
-/** 后端的原因码只在上面那四种里才弹，其余（含老宿主的空串）一律不用。 */
+/** 后端的原因码只在上面那三种里才弹，其余（含老宿主的空串）一律不用。 */
 export function portConflictReason(reason: LanFallbackReason): PortConflictReason | '' {
-  return reason === 'port-locked' || reason === 'external-target' || reason === 'cloudflare-unavailable' || reason === 'zeronews-stale'
+  return reason === 'port-locked' || reason === 'external-target' || reason === 'cloudflare-unavailable'
     ? reason
     : ''
 }

@@ -21,7 +21,7 @@ test('错误码映射到的键都在本地化字典里', () => {
 
 test('常见宿主错误码都有映射，不再靠中文原文撑界面', () => {
   const api = read('lib', 'api.ts');
-  for (const code of ['frp-unavailable', 'cloudflare-unavailable', 'zeronews-unavailable', 'update_unavailable', 'ota_unavailable', 'bad-request']) {
+  for (const code of ['frp-unavailable', 'cloudflare-unavailable', 'update_unavailable', 'ota_unavailable', 'bad-request']) {
     assert.ok(api.includes(`'${code}':`), `${code} 没进错误码映射`);
   }
   assert.match(api, /export function errorText[\s\S]{0,160}localizedError/, '统一报错出口要走本地化');

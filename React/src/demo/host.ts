@@ -1,5 +1,4 @@
 // 2026-11-29：演示状态同步为只有固定端口才锁。
-// 2026-11-27：国内服务商只留 ZeroNews，节点小宝的演示假接口随配置页收掉。
 // 演示宿主保留固定端口设置。
 /**
  * 演示宿主的版本坐标由统一发版脚本更新。
@@ -72,9 +71,6 @@ type DemoState = {
   /** 演示里 Cloudflare 快隧道开着没有、拿到的地址（引导页「国际」那条靠它判就绪）。 */
   cfRunning: boolean
   cfUrl: string
-  /** 演示里 ZeroNews 接好没有、拿到的域名（引导页「国内」主推那条靠它判就绪）。 */
-  znConnected: boolean
-  znUrl: string
   qrIndex: number
   /** 历史是否已被「清空历史」抹掉：只影响演示页自己，刷新即回到初始那份。 */
   historyCleared: boolean
@@ -115,8 +111,6 @@ function initial(): DemoState {
     // 服务商默认都没接：引导页先摆出「配好网络再出码」，点进卡片接上才出码。
     cfRunning: false,
     cfUrl: '',
-    znConnected: false,
-    znUrl: '',
     qrIndex: 0,
     historyCleared: false,
   }
@@ -126,7 +120,6 @@ const state = initial()
 
 /** 演示里出现的时刻：固定一份，别让画面上的时间每次刷新都往前跳。 */
 const DEMO_TIME = new Date('2026-10-20T10:30:00+08:00')
-const iso = (offsetMinutes = 0) => new Date(DEMO_TIME.getTime() + offsetMinutes * 60_000).toISOString()
 
 function qrOfCurrent(): string {
   return (FAKE_QR.find((item) => item.code === state.pairingCode) ?? FAKE_QR[state.qrIndex]).svg
@@ -281,15 +274,6 @@ function statusView(): StatusView {
       starting: false,
       retrying: false,
       waitingForPort: false,
-    },
-    zeroNews: {
-      available: true,
-      running: state.znConnected,
-      phase: state.znConnected ? 'connected' : 'off',
-      url: state.znUrl,
-      error: '',
-      retryable: true,
-      configured: state.znConnected,
     },
     // Tailcat 隧道：演示里当作「助手装好、已就绪」，与真宿主同形状（真机 `available` 为假时
     // 引导页会显示「不可用」）。地址是编的，只求状态那一行显示正常，没有可用的隧道。
@@ -521,42 +505,6 @@ function route(pathname: string, init?: RequestInit, search = new URLSearchParam
     state.cfRunning = false
     state.cfUrl = ''
     return json({ ok: true, available: true, enabled: false, running: false, url: '', error: '', startedAt: 0, starting: false, retrying: false, waitingForPort: false })
-  }
-  // ZeroNews（国内主推）：账号快照直接给「已登录」，面板一进来就会自己接上，接上就给假域名。
-  if (pathname === '/api/relay/zeronews/account' && method === 'GET') {
-    return json({
-      ok: true,
-      available: true,
-      login: true,
-      client: { node: 'demo', os: 'macOS', arch: 'arm64', version: DEMO_VERSION, lastPongAt: iso(-1) },
-      account: { planName: 'Free', userId: 'demo', userTel: 'demo@example.com' },
-      counts: { tunnels: state.znConnected ? 1 : 0, devices: 1, domains: state.znConnected ? 1 : 0 },
-      tunnels: state.znConnected
-        ? [{ id: 't1', domain: 'demo.zeronews.example', type: 'HTTPS', enabled: true, bw: 0, local: '127.0.0.1:18787' }]
-        : [],
-      devices: [{ id: 'd1', name: DEMO_NAME, hostname: DEMO_NAME, os: 'macOS', arch: 'arm64', version: DEMO_VERSION, ip: DEMO_LAN_ADDRESS, online: true }],
-    })
-  }
-  if (pathname === '/api/relay/zeronews/endpoints' && method === 'GET') {
-    return json({ ok: true, available: true, urls: state.znConnected ? [state.znUrl] : [] })
-  }
-  if (pathname === '/api/relay/zeronews/prepare' && method === 'POST') {
-    return json({ ok: true, already: true })
-  }
-  if (pathname === '/api/relay/zeronews/connect' && method === 'POST') {
-    state.znConnected = true
-    state.znUrl = 'https://demo.zeronews.example'
-    return json({ ok: true, phase: 'connected', url: state.znUrl, running: true, available: true })
-  }
-  if (pathname === '/api/relay/zeronews/disconnect' && method === 'POST') {
-    state.znConnected = false
-    state.znUrl = ''
-    return json({ ok: true, phase: 'off', running: false, available: true })
-  }
-  if (pathname === '/api/relay/zeronews/purge' && method === 'POST') {
-    state.znConnected = false
-    state.znUrl = ''
-    return json({ ok: true })
   }
   if (pathname === '/api/relay/restart-sidecar' && method === 'POST') {
     return json({ ok: true, status: statusView() })

@@ -84,8 +84,8 @@ test('全不选：削完没有任何地址，宿主不出空码；面板只提�
 });
 
 test('服务商线路不在这五类里：routes 与它进 lanUrls 的那份兼容副本照旧', () => {
-  const { payload } = pairingPayload(stateOf({ zeroNewsUrl: 'https://zero.example.com' }), PORT);
-  filterPairingInclude(payload, 'tcp', stateOf({ zeroNewsUrl: 'https://zero.example.com' }));
+  const { payload } = pairingPayload(stateOf({ frpUrl: 'https://zero.example.com' }), PORT);
+  filterPairingInclude(payload, 'tcp', stateOf({ frpUrl: 'https://zero.example.com' }));
   assert.deepEqual(payload.routes.map((row) => row.url), ['https://zero.example.com']);
   assert.ok(payload.lanUrls.includes('https://zero.example.com'));
   assert.equal(payload.tcpUrl, 'tcp.example.com:9000');

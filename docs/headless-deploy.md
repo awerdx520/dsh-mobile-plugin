@@ -16,7 +16,7 @@ DSH_HOME=/opt/dsh-mobile/.dsh DSH_MOBILE_PROFILE=mobile node host.js
 
 ### 公网穿透开关
 
-无头宿主**默认禁用一切公网穿透线路**（Cloudflare、frp、ZeroNews、节点小宝、tailcat、p2p），因为它们会把本机端口暴露到公网；公司/受管环境无需额外配置即满足「不暴露公网」。需要公网线路时，在启动命令里显式加：
+无头宿主**默认禁用一切公网穿透线路**（Cloudflare、frp、tailcat、p2p），因为它们会把本机端口暴露到公网；公司/受管环境无需额外配置即满足「不暴露公网」。需要公网线路时，在启动命令里显式加：
 
 ```sh
 DSH_MOBILE_ALLOW_PUBLIC_TUNNELS=1 DSH_HOME=/opt/dsh-mobile/.dsh DSH_MOBILE_PROFILE=mobile node host.js

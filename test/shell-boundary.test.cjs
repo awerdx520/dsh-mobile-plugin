@@ -26,8 +26,6 @@ const LINE_IMPL_PREFIXES = [
   'lib/frpc/',
   'lib/tailcat/',
   'lib/p2p/',
-  'lib/jdxb/',
-  'lib/zeronews/',
   'lib/cloudflared/',
   'lib/remote/',
   // 线路实现、纯计算（服务商清单、地址候选）全住代里；外壳不许引用 relay/ 或 mobile/ 下任何文件。
@@ -75,8 +73,6 @@ test('服务商清单注入契约：不注入当空、注入则逐条进信封�
     manualIpv6Url: '',
     manualTcpUrl: '',
     cloudflareUrl: '',
-    zeroNewsUrl: 'https://tunnel.example.takin.cc',
-    jdxbUrl: 'nb.nblink.cc:15565',
     frpUrl: 'frp.example.com:7000',
   };
   // 老代回滚到这一版：没注入 —— 信封里没有 custom，但不会崩，其余地址照旧出。

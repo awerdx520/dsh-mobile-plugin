@@ -23,18 +23,14 @@ const baseState = (extra = {}) => ({
 
 test('providerLinesOf 把各家服务商折成同一份（http / tcp），空与重复丢掉', () => {
   const lines = providerLinesOf({
-    zeroNewsUrl: 'https://zero.example.com/',
-    jdxbUrl: 'nb.nblink.cc:15565',
     frpUrl: 'https://frp.example.com',
     customRoutes: [
-      { url: 'https://zero.example.com', name: '重复', transport: 'http' },
+      { url: 'https://frp.example.com', name: '重复', transport: 'http' },
       { url: 'host.example:9000', name: '自定义', transport: 'tcp' },
       { url: '   ', name: '空', transport: 'http' },
     ],
   });
   assert.deepEqual(lines, [
-    { url: 'https://zero.example.com', name: 'ZeroNews', transport: 'http' },
-    { url: 'nb.nblink.cc:15565', name: '节点小宝', transport: 'tcp' },
     { url: 'https://frp.example.com', name: 'FRP', transport: 'http' },
     { url: 'host.example:9000', name: '自定义', transport: 'tcp' },
   ]);
@@ -56,13 +52,13 @@ test('没有服务商时二维码不多带 routes（老行为不回归）', () =
 
 test('服务商线路进二维码：每条带 url / transport / name', () => {
   const { payload } = pairingPayload(baseState({
-    zeroNewsUrl: 'https://zero.example.com',
+    frpUrl: 'https://frp.example.com',
     customRoutes: [{ url: 'host.example:9000', name: '自定义', transport: 'tcp' }],
     cloudflareUrl: 'https://cf.example.com',
   }), 18787);
   assert.ok(Array.isArray(payload.routes), '服务商线路要进 routes 一栏');
   assert.deepEqual(payload.routes.map((row) => `${row.transport}:${row.url}`), [
-    'http:https://zero.example.com',
+    'http:https://frp.example.com',
     'tcp:host.example:9000',
     'http:https://cf.example.com',
   ], '顺序即配置顺序，Cloudflare 补在最后');
@@ -90,11 +86,11 @@ test('进码的服务商名字按二维码预算截短（名字只给人看，�
 });
 
 test('同址已经在 lanUrls 里的线路不重复写进 routes', () => {
-  // 手填直连 = ZeroNews 地址（用户点过「从 ZeroNews 读取」）：二维码里只该出现一次。
+  // 手填直连 = FRP 地址（用户填了同一条 http 线路）：二维码里只该出现一次。
   const { payload } = pairingPayload(baseState({
     lanEnabled: true,
     manualLanUrl: 'https://zero.example.com',
-    zeroNewsUrl: 'https://zero.example.com',
+    frpUrl: 'https://zero.example.com',
   }), 18787);
   assert.ok(payload.lanUrls.includes('https://zero.example.com'));
   assert.equal(payload.routes, undefined, '同址已进 lanUrls，不再重复占字节');
@@ -102,7 +98,7 @@ test('同址已经在 lanUrls 里的线路不重复写进 routes', () => {
 
 test('pairingHasAddress：只配服务商线路也算有可用地址', () => {
   // 出码前那道判定以前只看中转和局域网，把只接一家服务商的机器挡在门外（二维码出不来）。
-  const { payload } = pairingPayload(baseState({ zeroNewsUrl: 'https://zero.example.com' }), 18787);
+  const { payload } = pairingPayload(baseState({ frpUrl: 'https://zero.example.com' }), 18787);
   // 服务商线路进码后它自己就是老包能拨的地址：relayUrl 空、内置地址不再写，
   // 但 lanUrls 里有服务商地址，「服务商线路算可用地址」这条判据本身没变。
   assert.equal(payload.relayUrl, '', '配了服务商就不塞内置地址');
@@ -119,7 +115,7 @@ test('pairingHasAddress：只配服务商线路也算有可用地址', () => {
 
 test('老包可用的线路都写进 lanUrls：http 服务商进，tcp 服务商不进', () => {
   const { payload } = pairingPayload(baseState({
-    zeroNewsUrl: 'https://zero.example.com',
+    frpUrl: 'https://zero.example.com',
     customRoutes: [{ url: 'host.example:9000', name: '自定义', transport: 'tcp' }],
   }), 18787);
   assert.deepEqual(payload.lanUrls, ['https://zero.example.com'], 'tcp 类不塞进 lanUrls，会被当 http 拨不通');
@@ -137,12 +133,12 @@ test('只配 tcp 类服务商线路：码里不再塞内置地址', () => {
 });
 
 test('服务商地址同时是手填直连（同址被 routes 跳过）也不塞内置地址', () => {
-  // 「从 ZeroNews 读取」会把同一地址写进手填直连：pairingRoutes 因同址已在 urls 而跳过它，
+  // 「从 FRP 读取」会把同一地址写进手填直连：pairingRoutes 因同址已在 urls 而跳过它，
   // 但用户确实配了线路，码里只带自己配的线路。
   const { payload } = pairingPayload(baseState({
     lanEnabled: true,
     manualLanUrl: 'https://zero.example.com',
-    zeroNewsUrl: 'https://zero.example.com',
+    frpUrl: 'https://zero.example.com',
   }), 18787);
   assert.ok(payload.lanUrls.includes('https://zero.example.com'));
   assert.equal(payload.routes, undefined, '同址不重复写进 routes');

@@ -105,8 +105,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': '外部穿透软件里手填的目标地址插件改不到，请到那个软件里把目标端口改成 {port}。',
     'panel.portConflict.auto.cloudflare-unavailable': '插件已绕开被占端口，但这台电脑上没有可用的 Cloudflare 兜底。',
     'panel.portConflict.todo.cloudflare-unavailable': '请装好 cloudflared，或另配一条可用的公网线路；就绪后插件会自动恢复。',
-    'panel.portConflict.auto.zeronews-stale': '插件没有删旧隧道，已用自带兜底顶上。',
-    'panel.portConflict.todo.zeronews-stale': '请到 ZeroNews 控制台把隧道目标改成 {port}，或重建隧道指向新入口。',
     'panel.portConflict.openPort': '打开端口设置',
     'panel.onboarding.routeBlocked': '线路还没就绪：端口被占用或兜底还没接好。先按上面的提示处理，二维码稍后出现。',
 
@@ -198,8 +196,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': '外部穿透軟體裡手填的目標位址外掛改不到，請到那個軟體裡把目標連接埠改成 {port}。',
     'panel.portConflict.auto.cloudflare-unavailable': '外掛已繞開被佔用的連接埠，但這台電腦上沒有可用的 Cloudflare 兜底。',
     'panel.portConflict.todo.cloudflare-unavailable': '請裝好 cloudflared，或另配一條可用的公網線路；就緒後外掛會自動恢復。',
-    'panel.portConflict.auto.zeronews-stale': '外掛沒有刪除舊通道，已用內建兜底頂上。',
-    'panel.portConflict.todo.zeronews-stale': '請到 ZeroNews 控制台把通道目標改成 {port}，或重建通道指向新入口。',
     'panel.portConflict.openPort': '開啟連接埠設定',
     'panel.onboarding.routeBlocked': '線路還沒就緒：連接埠被佔用或兜底還沒接好。先按上面的提示處理，QR 碼稍後出現。',
 
@@ -291,8 +287,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'The plugin cannot edit the target address you entered in your tunneling tool. Change its target port to {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'The plugin bypassed the busy port, but no Cloudflare fallback is available on this computer.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Install cloudflared or set up another working public route. The plugin recovers automatically once it is ready.',
-    'panel.portConflict.auto.zeronews-stale': 'The plugin kept the old tunnel and switched to its built-in fallback.',
-    'panel.portConflict.todo.zeronews-stale': 'In the ZeroNews console, change the tunnel target to {port}, or recreate the tunnel for the new entry.',
     'panel.portConflict.openPort': 'Open port settings',
     'panel.onboarding.routeBlocked': 'The route is not ready yet: the port is busy or the fallback is not set up. Follow the steps above; the QR code will appear shortly.',
 
@@ -384,8 +378,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': '外部トンネルツールに手入力した宛先はプラグインから変更できません。そのツールで宛先ポートを {port} に変更してください。',
     'panel.portConflict.auto.cloudflare-unavailable': 'プラグインは占有されたポートを回避しましたが、このコンピューターでは Cloudflare の代替回線が使えません。',
     'panel.portConflict.todo.cloudflare-unavailable': 'cloudflared を導入するか、別の利用可能な公衆回線を設定してください。準備できれば自動で復旧します。',
-    'panel.portConflict.auto.zeronews-stale': 'プラグインは古いトンネルを残し、内蔵の代替回線で対応しています。',
-    'panel.portConflict.todo.zeronews-stale': 'ZeroNews のコンソールでトンネルの宛先を {port} に変更するか、新しい入口を指すトンネルを作り直してください。',
     'panel.portConflict.openPort': 'ポート設定を開く',
     'panel.onboarding.routeBlocked': '回線の準備がまだできていません。ポートが占有されているか代替回線が未設定です。上記の手順を済ませると QR コードが表示されます。',
 
@@ -477,8 +469,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': '외부 터널링 프로그램에 직접 입력한 대상 주소는 플러그인이 바꿀 수 없습니다. 그 프로그램에서 대상 포트를 {port}로 변경하세요.',
     'panel.portConflict.auto.cloudflare-unavailable': '플러그인은 사용 중인 포트를 우회했지만, 이 컴퓨터에서는 Cloudflare 대체 경로를 사용할 수 없습니다.',
     'panel.portConflict.todo.cloudflare-unavailable': 'cloudflared를 설치하거나 다른 공개 경로를 설정하세요. 준비되면 자동으로 복구됩니다.',
-    'panel.portConflict.auto.zeronews-stale': '플러그인은 기존 터널을 유지하고 내장 대체 경로로 연결했습니다.',
-    'panel.portConflict.todo.zeronews-stale': 'ZeroNews 콘솔에서 터널 대상을 {port}로 변경하거나 새 진입점을 가리키도록 터널을 다시 만드세요.',
     'panel.portConflict.openPort': '포트 설정 열기',
     'panel.onboarding.routeBlocked': '아직 회선이 준비되지 않았습니다. 포트가 사용 중이거나 대체 경로가 설정되지 않았습니다. 위 안내를 따라 처리하면 QR 코드가 표시됩니다.',
 
@@ -569,8 +559,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'Die manuell eingetragene Zieladresse in Ihrer Tunnel-Software kann das Plugin nicht ändern. Ändern Sie dort den Zielport auf {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'Das Plugin hat den belegten Port umgangen, aber auf diesem Rechner ist kein Cloudflare-Ersatz verfügbar.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Installieren Sie cloudflared oder richten Sie eine andere erreichbare öffentliche Verbindung ein. Danach erholt sich das Plugin automatisch.',
-    'panel.portConflict.auto.zeronews-stale': 'Das Plugin hat den alten Tunnel behalten und nutzt den integrierten Ersatz.',
-    'panel.portConflict.todo.zeronews-stale': 'Ändern Sie in der ZeroNews-Konsole das Tunnelziel auf {port} oder erstellen Sie den Tunnel für den neuen Eingang neu.',
     'panel.portConflict.openPort': 'Port-Einstellungen öffnen',
     'panel.onboarding.routeBlocked': 'Die Verbindung ist noch nicht bereit: Der Port ist belegt oder der Ersatz ist nicht eingerichtet. Folgen Sie den Hinweisen oben; der QR-Code erscheint danach.',
 
@@ -661,8 +649,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'El plugin no puede modificar la dirección de destino escrita a mano en su herramienta de túnel. Cambie allí el puerto de destino a {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'El plugin evitó el puerto ocupado, pero este equipo no tiene una alternativa de Cloudflare disponible.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Instale cloudflared o configure otra ruta pública disponible. Cuando esté lista, el plugin se recupera automáticamente.',
-    'panel.portConflict.auto.zeronews-stale': 'El plugin conservó el túnel antiguo y está usando la alternativa integrada.',
-    'panel.portConflict.todo.zeronews-stale': 'En la consola de ZeroNews, cambie el destino del túnel a {port} o cree de nuevo el túnel apuntando a la entrada nueva.',
     'panel.portConflict.openPort': 'Abrir ajustes del puerto',
     'panel.onboarding.routeBlocked': 'La línea aún no está lista: el puerto está ocupado o la alternativa no está configurada. Siga las indicaciones de arriba; el código QR aparecerá después.',
 
@@ -753,8 +739,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'Le plugin ne peut pas modifier l’adresse de destination saisie manuellement dans votre outil de tunnel. Remplacez-y le port de destination par {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'Le plugin a contourné le port occupé, mais aucune solution de repli Cloudflare n’est disponible sur cet ordinateur.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Installez cloudflared ou configurez un autre accès public utilisable. Le plugin se rétablira automatiquement une fois prêt.',
-    'panel.portConflict.auto.zeronews-stale': 'Le plugin a conservé l’ancien tunnel et utilise sa solution de repli intégrée.',
-    'panel.portConflict.todo.zeronews-stale': 'Dans la console ZeroNews, réglez la destination du tunnel sur {port} ou recréez le tunnel vers la nouvelle entrée.',
     'panel.portConflict.openPort': 'Ouvrir les réglages du port',
     'panel.onboarding.routeBlocked': 'La ligne n’est pas encore prête : le port est occupé ou la solution de repli n’est pas configurée. Suivez les indications ci-dessus ; le code QR apparaîtra ensuite.',
 
@@ -845,8 +829,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'O plugin não consegue alterar o endereço de destino digitado manualmente no seu software de túnel. Mude lá a porta de destino para {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'O plugin contornou a porta ocupada, mas não há alternativa Cloudflare disponível neste computador.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Instale o cloudflared ou configure outra rota pública disponível. O plugin se recupera automaticamente quando estiver pronto.',
-    'panel.portConflict.auto.zeronews-stale': 'O plugin manteve o túnel antigo e está usando a alternativa integrada.',
-    'panel.portConflict.todo.zeronews-stale': 'No console da ZeroNews, mude o destino do túnel para {port} ou recrie o túnel apontando para a nova entrada.',
     'panel.portConflict.openPort': 'Abrir configurações da porta',
     'panel.onboarding.routeBlocked': 'A linha ainda não está pronta: a porta está ocupada ou a alternativa não foi configurada. Siga as dicas acima; o QR code aparecerá em seguida.',
 
@@ -937,8 +919,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'Плагин не может изменить адрес назначения, введённый вручную в вашей программе туннелирования. Укажите там порт назначения {port}.',
     'panel.portConflict.auto.cloudflare-unavailable': 'Плагин обошёл занятый порт, но на этом компьютере нет доступного резерва Cloudflare.',
     'panel.portConflict.todo.cloudflare-unavailable': 'Установите cloudflared или настройте другой доступный публичный маршрут. Когда всё будет готово, плагин восстановится сам.',
-    'panel.portConflict.auto.zeronews-stale': 'Плагин сохранил старый туннель и использует встроенный резерв.',
-    'panel.portConflict.todo.zeronews-stale': 'В консоли ZeroNews укажите в качестве цели туннеля {port} или создайте туннель заново для нового входа.',
     'panel.portConflict.openPort': 'Открыть настройки порта',
     'panel.onboarding.routeBlocked': 'Линия ещё не готова: порт занят или резерв не настроен. Выполните указания выше — затем появится QR-код.',
 
@@ -1029,8 +1009,6 @@ export const ONBOARDING: PanelMessages = {
     'panel.portConflict.todo.external-target': 'Harici tünel programına elle girdiğiniz hedef adresi eklenti değiştiremez; o programda hedef bağlantı noktasını {port} yapın.',
     'panel.portConflict.auto.cloudflare-unavailable': 'Eklenti meşgul bağlantı noktasını atladı ancak bu bilgisayarda kullanılabilir bir Cloudflare yedeği yok.',
     'panel.portConflict.todo.cloudflare-unavailable': 'cloudflared kurun veya başka bir çalışan genel hat ayarlayın; hazır olduğunda eklenti kendiliğinden düzelir.',
-    'panel.portConflict.auto.zeronews-stale': 'Eklenti eski tüneli silmedi ve yerleşik yedekle idare etti.',
-    'panel.portConflict.todo.zeronews-stale': 'ZeroNews konsolunda tünel hedefini {port} olarak değiştirin veya tüneli yeni girişe yönlendirerek yeniden oluşturun.',
     'panel.portConflict.openPort': 'Port ayarlarını aç',
     'panel.onboarding.routeBlocked': 'Hat henüz hazır değil: port meşgul veya yedek bağlantı kurulmadı. Önce yukarıdaki adımları izleyin; QR kodu birazdan görünecek.',
   },

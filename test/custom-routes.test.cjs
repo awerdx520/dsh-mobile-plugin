@@ -75,34 +75,6 @@ function oldPhoneGroups(addresses) {
   return groups;
 }
 
-test('ZeroNews 隧道作为通用线路上报，同时保留 direct 给老手机', () => {
-  const url = 'https://tunnel.example.takin.cc';
-  // 关键：用户没点过「从 ZeroNews 读取」，manualLanUrl 为空——自动读到的线路仍要有直连兜底。
-  const state = { ...bare, zeroNewsUrl: `${url}/` };
-  const list = controlAddresses(state, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
-  const custom = list.filter((a) => a.kind === 'custom');
-  assert.equal(custom.length, 1);
-  assert.deepEqual({ ...custom[0] }, { kind: 'custom', url, name: 'ZeroNews', transport: 'http' });
-  const directAt = list.findIndex((a) => a.kind === 'direct' && a.url === url);
-  const customAt = list.findIndex((a) => a.kind === 'custom');
-  assert(directAt >= 0 && directAt < customAt, '直连兜底排在 custom 前面，老 APP 先认它');
-  const old = oldPhoneGroups(list);
-  assert.deepEqual(old.direct, [url], '老 APP 把它收进直连栏，不当局域网，不会判当前连接失效');
-  assert(!old.lan.includes(url), '老 APP 的局域网候选里没有这条地址');
-});
-
-test('节点小宝那条线路按 tcp 通用线路上报，同时补一条老 APP 认的 tcp 条目', () => {
-  // 地址是用户从它控制台抄来的 `域名:端口`；形状不对时当没接（空串 / 写成整条 URL 以外的怪值）。
-  const state = { ...bare, jdxbUrl: 'nb.nblink.cc:15565' };
-  const list = controlAddresses(state, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
-  const custom = list.filter((a) => a.kind === 'custom');
-  assert.equal(custom.length, 1);
-  assert.deepEqual({ ...custom[0] }, { kind: 'custom', url: 'nb.nblink.cc:15565', name: '节点小宝', transport: 'tcp' });
-  assert(list.some((a) => a.kind === 'tcp' && a.url === 'nb.nblink.cc:15565'), '老 APP 从 tcp 这一格认得出这条线路');
-  const bad = controlAddresses({ ...bare, jdxbUrl: 'nb.nblink.cc' }, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
-  assert.equal(bad.filter((a) => a.kind === 'custom').length, 0, '缺端口的地址拨不通，别当成线路');
-});
-
 test('FRP 隧道作为独立线路上报，与用户手填的 TCP 直连互不相干', () => {
   // 2026-11-23 用户口径：FRP 不是服务商，是本机 frpc 分到的一条隧道，但它同样算一条独立线路。
   const list = controlAddresses({ ...bare, frpUrl: '103.40.14.14:51543' }, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
@@ -121,12 +93,6 @@ test('FRP 隧道作为独立线路上报，与用户手填的 TCP 直连互不�
   const web = controlAddresses({ ...bare, frpUrl: 'https://frp.example.com' }, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
   assert.deepEqual({ ...web.filter((a) => a.kind === 'custom')[0] }, { kind: 'custom', url: 'https://frp.example.com', name: 'FRP', transport: 'http' });
   assert.equal(controlAddresses({ ...bare, frpUrl: 'frp.example.com' }, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork }).filter((a) => a.kind === 'custom').length, 0);
-});
-
-test('节点小宝换成网页服务后按 http 线路上报，不再是 tcp', () => {
-  const list = controlAddresses({ ...bare, jdxbUrl: 'https://weadsad.iepose.cn' }, 0, '', { getProviderLines: providerLinesOf, lanTools: lanNetwork });
-  const custom = list.filter((a) => a.kind === 'custom');
-  assert.deepEqual({ ...custom[0] }, { kind: 'custom', url: 'https://weadsad.iepose.cn', name: '节点小宝', transport: 'http' });
 });
 
 test('tcp 线路补同址 TCP 条目，老 APP 也认得出', () => {
@@ -158,6 +124,5 @@ test('心跳 /status 也下发通用线路，手机端才能平时看到', () =>
   // 2026-11-23：心跳与配对二维码同源，统一走 providerLinesOf 那一份（不再各拼一遍）。
   assert(/customRoutes: providerLinesOf\(state\)/.test(src), '心跳响应的 customRoutes 走统一清单');
   const helper = fs.readFileSync(path.join(__dirname, '..', 'lib', 'relay', 'provider-lines.cjs'), 'utf8');
-  assert(/zeroNewsUrl/.test(helper), '从 zeroNewsUrl 取 ZeroNews 线路');
   assert(/customRoutes/.test(helper), '用户自定义线路也在同一份清单里');
 });
