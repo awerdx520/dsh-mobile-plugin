@@ -615,7 +615,7 @@ function createEnv(options = {}) {
       for (const cleanup of owned.splice(0).reverse()) cleanup();
     };
     plugin.apply(ctx);
-    assert.equal(registrations.length, 2, 'apply 注册设置那一项与侧边栏那颗图标');
+    assert.equal(registrations.length, 3, 'apply 注册设置那一项、它的导航图标与侧边栏那颗图标');
     return plugin;
   }
 
@@ -1093,10 +1093,26 @@ function findByClass(node, wanted) {
 
 test('两个入口都注册着：设置里那一项与侧边栏那颗图标', () => {
   const env = materialize();
-  assert.equal(env.registrations.length, 2, 'apply 注册设置项与侧边栏那颗图标');
+  assert.equal(env.registrations.length, 3, 'apply 注册设置项、它的导航图标与侧边栏那颗图标');
   assert.equal(env.byPathname('settings.section').id, 'mobile');
+  assert.equal(env.byPathname('settings.section.icon').id, 'mobile', '图标 id 必须与 section id 一致');
   const icons = env.registrations.filter((entry) => entry.pathname === 'sidebar.footer.action');
   assert.deepEqual(icons.map((entry) => entry.id), ['mobile-web'], '侧边栏只留一颗状态入口');
+});
+
+test('设置导航里「移动端」用手机轮廓，不再复用设置齿轮', () => {
+  const env = materialize();
+  const registration = env.byPathname('settings.section.icon');
+  // 外壳按 `only: row.id` 过滤，id 对不上就静默退回 navIcon 的齿轮兜底。
+  assert.equal(registration.id, 'mobile');
+  const icon = registration.component({ size: 16, active: false });
+  assert.equal(icon.type, 'svg');
+  assert.equal(icon.props.viewBox, '0 0 16 16');
+  assert.equal(icon.props.width, 16);
+  assert.equal(icon.props.height, 16);
+  assert.equal(icon.props.strokeWidth, 1.3, '与 DSH 图标集 Medium 权重同规格');
+  assert.deepEqual(icon.children.map((child) => child.type), ['rect', 'path']);
+  assert.match(icon.children[1].props.d, /^M6\.9 12\.9h2\.2$/, '底部短横线是手机的听筒/主页键');
 });
 
 test('字典覆盖两张界面，中英一一对应', () => {
@@ -1276,10 +1292,15 @@ test('设置项：配对二维码由宿主生成，勾选变化把 include 带�
     && String(n.props.dangerouslySetInnerHTML.__html).includes('<svg'));
   assert.ok(svg, '宿主给的 SVG 要摆上卡面');
   assert.equal(urls.filter((u) => u.includes('/pairing')).length, 1);
-  assert.equal(urls.find((u) => u.includes('/pairing')).includes('include='), false, '全选不带参数');
+  assert.equal(urls.find((u) => u.includes('/pairing')).includes('include='), false, '缺省组合不带参数');
   const pairingCard = elements(tree).find((n) => n.props && n.props.className === 'dshm_card'
     && texts(n).includes('配对手机'));
   assert.ok(pairingCard, '要有配对卡');
+  // 五类勾选在配对卡里排最前，后面才是「允许配对」「向总控上报」两个开关。
+  const boxes = elements(pairingCard).filter((n) => n.props && n.props.type === 'checkbox').slice(0, 5);
+  assert.equal(boxes.length, 5, '五类勾选都在');
+  assert.deepEqual(boxes.map((b) => Boolean(b.props.checked)), [true, true, false, false, false],
+    '缺省只勾中转与局域网');
   const box = elements(pairingCard).find((n) => n.props && n.props.type === 'checkbox');
   await box.props.onChange();
   await settle();
@@ -1609,8 +1630,11 @@ test('设置项：总控上报开关在配对码下面，勾选即存', async ()
   env.renderSettings();
   await env.hooks.flush();
   await settle();
-  const box = elements(env.renderSettings()).find((n) => n.props && n.props.type === 'checkbox' && n.props.checked === false);
-  assert.ok(box, '配对码下面要有总控上报开关');
+  const reportBlock = elements(env.renderSettings()).find((n) => n.props && n.props.className === 'dshm_switchBlock'
+    && texts(n).join(' ').includes('向总控上报状态'));
+  assert.ok(reportBlock, '配对码下面要有总控上报开关');
+  const box = elements(reportBlock).find((n) => n.props && n.props.type === 'checkbox');
+  assert.equal(box.props.checked, false, '缺省关着');
   await box.props.onChange({ target: { type: 'checkbox', checked: true } });
   await settle();
   assert.deepEqual(posts, [{ controlReportEnabled: true }]);
@@ -3462,7 +3486,7 @@ test('聊天嵌入页：没有目标或服务没就位时安静跳过，不回�
   const noClient = createEnv({ services: { sessions: targetSessions() } });
   noClient.sandbox.__DSH_CHAT_EMBED_TARGET__ = { sessionId: 'orphan' };
   noClient.run();
-  assert.equal(noClient.registrations.length, 2);
+  assert.equal(noClient.registrations.length, 3);
 });
 
 test('需要重启 DSH 时：那颗入口变成提醒，点开弹说明窗；没改外壳时仍是正常入口', async () => {

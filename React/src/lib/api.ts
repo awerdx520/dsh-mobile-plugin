@@ -368,17 +368,26 @@ export type PairingInfo = {
 }
 
 /**
- * 放大弹窗左侧五类勾选的 token，顺序就是界面上的顺序。宿主按同一组词解析 `?include=`；
- * 全选时不带参数，宿主生成的码与没有这个功能时逐字一致。
+ * 五类勾选的 token，顺序就是界面上的顺序。宿主按同一组词解析 `?include=`；
+ * 与缺省集合相同的组合不带参数，宿主生成的码就是默认那张。
  */
 export const PAIRING_QR_KEYS = ['relay', 'lan', 'direct', 'ipv6', 'tcp'] as const
 export type PairingQrKey = (typeof PAIRING_QR_KEYS)[number]
 
-/** 勾选集合 → 取码 URL。空集合由调用方挡住，不发请求；全选不带参数。 */
+/**
+ * 缺省勾选：自建中转 + 局域网自动发现。必须与宿主
+ * `lib/relay/pairing-payload.cjs` 的 `DEFAULT_PAIRING_INCLUDE_KEYS` 一致 ——
+ * 两处各自定义是因为宿主是 CJS、这里是浏览器侧，合并不了；改一处忘另一处，
+ * 页面显示「只勾两项」而码里仍带着直连 / IPv6 就是这条路。
+ */
+export const PAIRING_DEFAULT_QR_KEYS: readonly PairingQrKey[] = ['relay', 'lan']
+
+/** 勾选集合 → 取码 URL。空集合由调用方挡住，不发请求；与缺省集合相同也不带参数。 */
 export function pairingQrUrl(keys: readonly PairingQrKey[]): string {
-  return keys.length === PAIRING_QR_KEYS.length
+  const wanted = keys.join(',')
+  return wanted === PAIRING_DEFAULT_QR_KEYS.join(',')
     ? '/api/relay/pairing'
-    : `/api/relay/pairing?include=${keys.join(',')}`
+    : `/api/relay/pairing?include=${wanted}`
 }
 
 /**

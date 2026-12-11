@@ -31,6 +31,7 @@ import * as React from 'react'
 
 import {
   apiGet,
+  PAIRING_DEFAULT_QR_KEYS,
   PAIRING_QR_KEYS,
   pairingQrUrl,
   type PairingInfo,
@@ -129,8 +130,9 @@ export function PairingCard({
   /**
    * 放大弹窗左侧那列勾选：只决定这一张预览码带什么，不写配置、不作废票据。
    * 上层那张 `parentPairing` 原样留着；勾过之后用单独取回的那张画图，关窗即丢。
+   * 缺省是自建中转 + 局域网（`PAIRING_DEFAULT_QR_KEYS`），与卡片里那张默认码同一组。
    */
-  const [qrInclude, setQrInclude] = React.useState<PairingQrKey[]>([...PAIRING_QR_KEYS])
+  const [qrInclude, setQrInclude] = React.useState<PairingQrKey[]>([...PAIRING_DEFAULT_QR_KEYS])
   const [zoomPairing, setZoomPairing] = React.useState<PairingInfo | null>(null)
   const [qrLoading, setQrLoading] = React.useState(false)
   const fetchSeq = React.useRef(0)
@@ -145,8 +147,8 @@ export function PairingCard({
   const [zoomBaseline, setZoomBaseline] = React.useState<number | undefined>(status.lastPairingAt)
   const openQrZoom = () => {
     setZoomBaseline(status.lastPairingAt)
-    // 勾选不记住：每次打开都回到全选，图也就用上层那张（全选的码逐字一致）。
-    setQrInclude([...PAIRING_QR_KEYS])
+    // 勾选不记住：每次打开都回到缺省那两项，图也就用上层那张（缺省码逐字一致）。
+    setQrInclude([...PAIRING_DEFAULT_QR_KEYS])
     setZoomPairing(null)
     setQrZoom(true)
   }
@@ -163,10 +165,10 @@ export function PairingCard({
     apiGet<PairingInfo>(pairingQrUrl(next))
       .then((info) => { if (seq === fetchSeq.current) setZoomPairing(info) })
       .catch(() => {
-        // 取码失败就退回全选那张：图与勾选要对得上，不能让扫到的码带着刚去掉的地址。
+        // 取码失败就退回缺省那张：图与勾选要对得上，不能让扫到的码带着刚去掉的地址。
         if (seq !== fetchSeq.current) return
         setZoomPairing(null)
-        setQrInclude([...PAIRING_QR_KEYS])
+        setQrInclude([...PAIRING_DEFAULT_QR_KEYS])
       })
       .finally(() => { if (seq === fetchSeq.current) setQrLoading(false) })
   }
