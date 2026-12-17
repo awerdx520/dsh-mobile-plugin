@@ -9,9 +9,13 @@ const { createPushNotifier } = require('../lib/mobile/push-notify.js');
 // Run the production wiring without starting the host or loading persisted state.
 const source = fs.readFileSync(path.join(__dirname, '../lib/impl.js'), 'utf8');
 const wiring = source.match(/^  pushNotify = createPushNotifier\(\{[\s\S]*?^  \}\)/m)[0];
-const assemble = new Function('state', 'CONTROL_BASE_URL', 'createPushNotifier', 'ctx', 'require',
+const assemble = new Function('state', 'resolveControlBaseUrl', 'createPushNotifier', 'ctx', 'require',
   `let pushNotify;\n${wiring};\nreturn pushNotify;`);
 const BASE = 'https://control.test/findme';
+// 装配代码从 relay.json 的 controlUrl 取地址、回落环境变量（见 relay/control.js 的
+// resolveControlBaseUrl）。这里注入同口径的桩：有 controlUrl 用它，否则用 BASE
+// （等价于设了 DSH_CONTROL_URL）。
+const resolveControlBaseUrl = (state) => (state && typeof state.controlUrl === 'string' && state.controlUrl.trim()) || BASE;
 const TOKEN = 'synthetic-stored-token';
 const approval = { type: 'approval/requested', rpcId: 'rpc-approval', approvalId: 'a-1', reason: 'Approve task' };
 const question = { type: 'question/requested', rpcId: 'rpc-question',
@@ -32,7 +36,7 @@ function fixture(t, patch = {}, workspaceIdOf = async () => 'workspace-1') {
     return { ok: true };
   });
   t.mock.method(console, 'warn', () => {});
-  const notifier = assemble(state, BASE, createPushNotifier, {}, id => {
+  const notifier = assemble(state, resolveControlBaseUrl, createPushNotifier, {}, id => {
     assert.equal(id, './mobile/workspace-id.js');
     return { workspaceIdOf };
   });

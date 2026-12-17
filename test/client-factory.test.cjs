@@ -1133,7 +1133,8 @@ test('字典覆盖两张界面，中英一一对应', () => {
     'cfConnect', 'cfDisconnect', 'cfFailed', 'cfHostname', 'cfLocalPort', 'cfMode', 'cfModeApi', 'cfModeToken',
     'cfNamed', 'cfNamedHint', 'cfQuick', 'cfQuickFailed', 'cfQuickHint', 'cfQuickStart', 'cfQuickStop', 'cfRemove',
     'cfRemoveConfirm', 'cfRetrying', 'cfStarting', 'cfStateLabel', 'cfTitle', 'cfToken', 'cfUnavailable', 'cfWaitingPort',
-    'cfZone', 'consoleFrameless', 'consoleLoading', 'consolePopupBlocked', 'consoleTitle', 'copied', 'copy', 'copyFailed',
+    'cfZone', 'consoleFrameless', 'consoleLoading', 'consolePopupBlocked', 'consoleTitle',
+    'controlUrlHint', 'controlUrlLabel', 'controlUrlPlaceholder', 'copied', 'copy', 'copyFailed',
     'devEmpty', 'devRevoke', 'devRevokeFailed', 'devRevoking', 'devTitle', 'diagBusy', 'diagChecking', 'diagClose',
     'diagCopied', 'diagCopy', 'diagCopyFailed', 'diagFactActivated', 'diagFactOnDisk', 'diagFactPanelUrl', 'diagFactPlugin', 'diagFactReason',
     'diagFactRetry', 'diagFactReturned', 'diagFactScope', 'diagFactSelfcheck', 'diagFactShell', 'diagFactSource', 'diagFactStatus', 'diagFactUnavailable',
@@ -1638,6 +1639,35 @@ test('设置项：总控上报开关在配对码下面，勾选即存', async ()
   await box.props.onChange({ target: { type: 'checkbox', checked: true } });
   await settle();
   assert.deepEqual(posts, [{ controlReportEnabled: true }]);
+});
+
+test('设置项：总控地址输入框在总控上报开关下面，失焦即存', async () => {
+  const posts = [];
+  const env = materialize({
+    fetch: async (url, init = {}) => {
+      if (String(url).endsWith('/config') && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => readyStatus({ controlReportEnabled: true, controlUrl: 'https://dir.example/findme' }) };
+      }
+      if (String(url).includes('/pairing')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }) };
+      }
+      return { ok: true, status: 200, json: async () => readyStatus({ controlUrl: '' }) };
+    },
+  });
+  env.renderSettings();
+  await env.hooks.flush();
+  await settle();
+  const findControlUrlInput = () => elements(env.renderSettings()).find((n) => n.props && n.props.type === 'text'
+    && n.props.placeholder === 'https://地址目录.example.com');
+  const input = findControlUrlInput();
+  assert.ok(input, '总控上报开关下面要有总控地址输入框');
+  await input.props.onChange({ target: { value: 'https://dir.example/findme' } });
+  await settle();
+  // 保存函数读的是重渲染后闭包里的草稿，取最新那棵树再触发失焦。
+  await findControlUrlInput().props.onBlur();
+  await settle();
+  assert.deepEqual(posts, [{ controlUrl: 'https://dir.example/findme' }]);
 });
 
 test('设置项：Cloudflare 走 /api/cloudflare 那组路由', async () => {
