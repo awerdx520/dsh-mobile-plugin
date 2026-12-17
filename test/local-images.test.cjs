@@ -210,7 +210,7 @@ test('预算用尽后剩下的图片保持字面 markdown', async () => withTemp
 
 test('单张超过上限的图仍登记编号并标 tooLarge（App 画「图片太大」占位，不给 literal 源码）', async () => withTempDir(async (dir) => {
   const huge = path.join(dir, 'huge.png');
-  fs.writeFileSync(huge, Buffer.concat([TINY_PNG, Buffer.alloc(3 * 1024 * 1024)]));
+  fs.writeFileSync(huge, Buffer.concat([TINY_PNG, Buffer.alloc(7 * 1024 * 1024)]));
   const out = await inlineTextImages(`![big](${huge})`);
   const m = /dsh-local-image:([a-f0-9]+)/.exec(out);
   assert.ok(m, '超过上限的图也要换成编号，不能退回字面 markdown');
