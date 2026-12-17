@@ -310,13 +310,13 @@ test('过程清单帧：一步一条、开流不空发、摘要等参数齐了�
     chunkFrame({ type: 'block-end', index: 1 }),
   ]);
   const steps = stepFrames(res);
-  assert.deepEqual(steps.map((frame) => frame.steps[0].key), ['think:0', 'think:0', 'tool:c1', 'tool:c1']);
+  assert.deepEqual(steps.map((frame) => frame.steps[0].key), ['think:0', 'think:0', 'tool:c1'], '摘要一帧就到位，不必等 block-end 再补一帧');
   assert.equal(steps[0].steps[0].step.state, 'running');
   assert.equal(steps[0].steps[0].step.summary, '', '思考还在写的时候不先塞半句');
   assert.equal(steps[1].steps[0].step.state, 'ok');
   assert.equal(steps[1].steps[0].step.summary, '先看这个文件');
-  assert.equal(steps[2].steps[0].step.summary, '', '参数还在流，先不发半截路径');
-  assert.equal(steps[3].steps[0].step.summary, '/tmp/a.md');
+  assert.equal(steps[2].steps[0].step.state, 'running');
+  assert.equal(steps[2].steps[0].step.summary, '/tmp/a.md', '参数一帧到齐就立刻带上摘要');
   assert.equal(steps.every((frame) => frame.full === false), true, '开流那一份没有东西就不发');
   assert.equal(steps.every((frame) => !('seq' in frame)), true, '清单帧不带 seq（不参与序门与水位）');
   assert.equal(JSON.stringify(steps).includes('argumentsDelta'), false, '参数原文不上线路');

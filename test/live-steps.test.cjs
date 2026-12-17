@@ -97,6 +97,25 @@ test('工具步：身份帧开一步，参数流完补摘要，结果收状态',
   assert.equal(liveStepsOf(CTX, SESSION)[0].step.state, 'ok');
 });
 
+test('工具步：参数流到一半先把字段前缀亮出来', () => {
+  fresh();
+  // JSON 还没闭合，parseArgs 拿不到东西 —— 但前缀已经够说明在跑什么了。
+  feed([toolDelta(0, { id: 'c9', name: 'bash', argumentsDelta: '{"command":"cd /app && ./gradlew bui' })]);
+  let steps = liveStepsOf(CTX, SESSION);
+  assert.equal(steps.length, 1);
+  assert.equal(steps[0].step.state, 'running');
+  assert.equal(steps[0].step.summary, 'cd /app && ./gradlew bui', '半截参数也要能看出在跑什么');
+  // 键名还没到齐时不给半截键名当内容
+  fresh();
+  feed([toolDelta(0, { id: 'c9', name: 'read', argumentsDelta: '{"file_p' })]);
+  assert.equal(liveStepsOf(CTX, SESSION)[0].step.summary, '');
+  // 参数齐了就换成完整摘要
+  feed([toolDelta(0, { argumentsDelta: 'ath":"/tmp/a.md"}' })]);
+  feed([blockEnd(0)]);
+  steps = liveStepsOf(CTX, SESSION);
+  assert.equal(steps[0].step.summary, '/tmp/a.md');
+});
+
 test('失败的工具收成 error / stopped', () => {
   fresh();
   feed([toolDelta(2, { id: 'c2', name: 'bash', argumentsDelta: '{"command":"ls"}' })]);
