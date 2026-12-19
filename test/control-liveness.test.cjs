@@ -317,3 +317,36 @@ test('总控：协议族策略变更后 sync 主动重拨', (t) => {
   f.client.sync();
   assert.equal(f.sockets.length, 2, '协议族策略变了必须重拨');
 });
+
+test('总控分离读写令牌：只公开读令牌，写令牌未变也能轮换读取权限', t => {
+  const f = fixture(t);
+  const token = f.state.controlToken;
+  assert.equal(f.client.snapshot().token, null);
+  f.client.start();
+  const ws = f.open(false);
+  ws.message({ type: 'registered', token, read_token: 'read-a' });
+  assert.equal(f.client.snapshot().token, 'read-a');
+  assert.equal(f.state.controlReadToken, 'read-a');
+  f.client.stop();
+  f.client.start();
+  const next = f.open(false);
+  assert.equal(new URL(next.url).searchParams.get('token'), token);
+  next.message({ type: 'registered', token, read_token: 'read-b' });
+  assert.equal(f.client.snapshot().token, 'read-b');
+  assert.equal(f.state.controlToken, token);
+  f.state.instanceId = 'other';
+  assert.equal(f.client.snapshot().token, null);
+  f.state.instanceId = 'liveness';
+  f.state.controlUrl = 'https://other.example';
+  assert.equal(f.client.snapshot().token, null);
+});
+
+test('旧总控仅在注册确认后共用令牌，异常读令牌不降级', t => {
+  const f = fixture(t);
+  f.client.start();
+  const ws = f.open(false);
+  ws.message({ type: 'registered', token: 'legacy' });
+  assert.equal(f.client.snapshot().token, 'legacy');
+  ws.message({ type: 'registered', token: 'new-write', read_token: null });
+  assert.equal(f.client.snapshot().token, null);
+});
