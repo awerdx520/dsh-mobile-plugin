@@ -363,3 +363,19 @@ test('路由表注册了同步端点，且配对 handler 拿到同一份券表',
   assert.doesNotMatch(table, /route\('\/api\/mobile\/v1\/sync\/inbox'/, '旧的 /sync/inbox 不该还在');
   assert.match(table, /transferTickets/, 'createPairHandler 必须拿到券表');
 });
+
+test('换机券要求确认设备没有工作区限制，空范围也不能转为不限', async () => {
+  for (const scope of [[], ['/project'], null]) {
+    let calls = 0;
+    const sync = createSyncHandlers({
+      state: STATE,
+      ticketStore: { mint() { calls++; return []; } },
+      workspaceScopes: { allowedOf: () => scope },
+    });
+    const res = fakeRes();
+    await sync.handleMintTickets(null, fakeReq({}, { record: { deviceId: 'phone' } }), res);
+    assert.equal(res.status, scope === null ? 200 : 403);
+    assert.equal(calls, scope === null ? 1 : 0);
+    if (scope === null) assert.equal(res.body.scopeChecked, true);
+  }
+});
