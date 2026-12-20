@@ -448,7 +448,6 @@ hex 还是 base64），先修到全绿再联调。
 - `/api/mobile/v1/host-web` — 网页版一次性登录令牌。
 - `/api/mobile/v1/preview` — 内置浏览器预览（WebSocket 升级路由）。
 - `/api/mobile/v1/phone/status`、`/devices`、`/unbind`、`/knowledge`、`/pacing`、`/app-access`、`/phone/control`（升级路由）。
-- `/api/mobile/v1/pet/packs`、`/pet/pack/file`、`/pet/pack/delete`。
 
 **中转控制**
 
