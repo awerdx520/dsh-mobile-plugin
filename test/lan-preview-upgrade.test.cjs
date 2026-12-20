@@ -250,3 +250,42 @@ test('源码契约：升级路径必须转发头，并且连上上游之后才�
   assert.ok(body.includes('HOP_BY_HOP'), '升级路径没有过滤逐跳头')
   assert.ok(body.includes('hostToken'), '升级路径没有转发宿主 token，宿主会回 401')
 })
+
+test('手机语音握手校验入口同源后随 Host 转换 Origin，拒绝跨站和无凭据请求', async () => {
+  const host = http.createServer()
+  const server = new WebSocket.Server({ noServer: true })
+  const seen = []
+  host.on('upgrade', (req, socket, head) => {
+    seen.push(req.headers.origin)
+    if (req.headers.origin !== 'http://' + req.headers.host) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      return
+    }
+    server.handleUpgrade(req, socket, head, ws => ws.close())
+  })
+  const port = await listen(host)
+  const lan = await startLanProxy(port)
+  const authority = '127.0.0.1:' + lan.port
+  function handshake(origin, credential = DEVICE_CREDENTIAL) {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket('ws://' + authority + '/api/mobile/v1/voice/stream', {
+        headers: { origin, 'x-dsh-device-credential': credential }, handshakeTimeout: 2500,
+      })
+      ws.once('open', () => { resolve(101); ws.close() })
+      ws.once('unexpected-response', (_, res) => { res.resume(); resolve(res.statusCode); ws.terminate() })
+      ws.once('error', reject)
+    })
+  }
+  try {
+    await withDeviceCredential(async () => {
+      assert.equal(await handshake('http://' + authority, 'invalid'), 401)
+      assert.equal(await handshake('https://unrelated.invalid'), 403)
+      assert.equal(await handshake('http://' + authority), 101)
+      assert.deepEqual(seen, ['http://127.0.0.1:' + port])
+    })
+  } finally {
+    await lan.close()
+    server.close()
+    host.close()
+  }
+})
