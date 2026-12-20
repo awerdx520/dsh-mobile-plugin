@@ -353,3 +353,52 @@ test('收尾：clearInterval、aborted 守卫让已关流的定时器不再采�
     h.restore();
   }
 });
+
+test('机器页每三秒推送稳定读数，离开时清除定时器', async () => {
+  const h = harness();
+  const ctl = hangingMux();
+  const res = response();
+  const req = request();
+  req.url = '/api/mobile/v1/events/stream?usage=live';
+  const pending = handleDeviceStream(makeCtx(ctl.mux), req, res, {
+    getUsage: async live => live ? { wsl: linuxState(), windows: windowsState() } : {},
+  });
+  try {
+    await flush();
+    h.tick(3000);
+    await flush();
+    assert.deepEqual(usageFrames(res).map(f => f.live), [true, true, true, true]);
+  } finally {
+    res.emit('close');
+    await flush();
+    await pending.catch(() => {});
+    ctl.release();
+    h.restore();
+  }
+  assert.ok(h.intervals.find(i => i.ms === 3000).cleared);
+});
+
+test('告警订阅保持低频，未越过变化阈值也能收到 90% 的读数', async () => {
+  const h = harness();
+  const ctl = hangingMux();
+  const res = response();
+  const req = request();
+  req.url = '/api/mobile/v1/events/stream?usage=monitor';
+  let cpuPct = 89;
+  const pending = handleDeviceStream(makeCtx(ctl.mux), req, res, {
+    getUsage: async live => live ? {} : { wsl: linuxState({ cpuPct }) },
+  });
+  try {
+    await flush();
+    cpuPct = 90;
+    h.tick(USAGE_POLL_MS);
+    await flush();
+    assert.deepEqual(usageFrames(res).map(f => f.state.cpuPct), [89, 90]);
+  } finally {
+    res.emit('close');
+    await flush();
+    await pending.catch(() => {});
+    ctl.release();
+    h.restore();
+  }
+});
