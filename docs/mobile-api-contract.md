@@ -377,7 +377,7 @@ hex 还是 base64），先修到全绿再联调。
 - `/api/mobile/v1/session/models`、`/session/select-model`、`/session/model-option`
 - `/api/mobile/v1/session/stats`、`/stats/overview`、`/session/search`
 - `/api/mobile/v1/session/goal`、`/session/queue/update`、`/commands`
-- `/api/mobile/v1/session/stream`（流式响应）、`/events/stream`（设备事件流）
+- `/api/mobile/v1/session/stream`（流式响应）、`/events/stream`（设备事件流，含 `device/usage` 帧，见 §4.1）
 - `/api/mobile/v1/question/respond`、`/approval/respond`
 
 **agent 预设**
@@ -454,6 +454,55 @@ hex 还是 base64），先修到全绿再联调。
 
 - `/api/mobile/v1/relay/config`、`/config/save`、`/enabled`、`/pairing-code`、`/revoke-all`
 - `/api/mobile/v1/relay/reconnect`、`/restart-sidecar`、`/check-port`、`/probe`、`/diagnostics`
+
+### 4.1 设备事件流：`device/usage` 帧
+
+`GET /api/mobile/v1/events/stream` 推送的每一帧都套在 `device/event` 信封里，顶层只有
+`type` / `version` / `payload` 三个字段：
+
+```json
+{
+  "type": "device/event",
+  "version": 1,
+  "payload": {
+    "type": "device/usage",
+    "host": "wsl",
+    "state": {
+      "cpuPct": 12.5,
+      "mem": { "used": 8589934592, "total": 17179869184, "pct": 50 },
+      "disk": { "used": 3072000, "total": 4096000, "pct": 75 },
+      "load": [0.5, 0.25, 0.1],
+      "idle": false
+    },
+    "at": 1760000000000
+  }
+}
+```
+
+- `payload.type`：固定 `device/usage`。
+- `payload.host`：`"wsl"`（当前 Linux 侧）或 `"windows"`（WSL 宿主机，经 interop 调
+  `powershell.exe` 采样）。非 WSL 环境不推 `windows` 帧。
+- `payload.state`：本机使用状态（原始负载数值 + 派生的 `idle`）。
+  - `cpuPct`：`number|null`，CPU 占用百分比（0–100，一位小数）。Linux 由 `os.cpus()` 两拍
+    差值算出，连接后的首次采样没有基线时为 `null`；Windows 取瞬时值。
+  - `mem`：`{ used, total, pct }`，内存字节数与占用百分比（0–100）。
+  - `disk?`：`{ used, total, pct }`，磁盘字节数与占用百分比；采集失败或不支持（如没有
+    `statfsSync`）时省略该字段。Linux 取根文件系统，Windows 汇总所有固定盘（DriveType=3）。
+  - `load?`：`[1, 5, 15]`，仅 `wsl` 提供（`os.loadavg()`）；Windows 无等价量，省略。
+  - `idle`：`boolean|null`，派生空闲标记——`cpuPct` 已知时按 `cpuPct < 10` 判定，未知时为
+    `null`（阈值可注入覆盖）。
+- `payload.at`：发帧时刻的 Unix 毫秒时间戳。`state` 里不包含 `at`。
+
+**触发与频率**
+
+- 连接建立时先对 `wsl`、`windows`（非 `null`）各补发一帧当前状态，与设备流其他补发同口径。
+- 之后每 30s 采样一次（`USAGE_POLL_MS`，可经注入配置覆盖）。仅状态变化才推帧：
+  `cpuPct` 变化 ≥ 5 个百分点、`mem.pct` 变化 ≥ 5 个百分点、`disk.pct` 变化 ≥ 1 个百分点，
+  或 `idle` 翻转。`load` 不单独触发，只随帧更新。比较时忽略 `at`，按 `host` 各自维护上一份
+  已推状态。
+- Windows 采样受 `host-usage` 的 60s TTL 缓存 + in-flight 去重保护：每周期最多启动一次
+  `powershell.exe`，失败返回 `null` 且本周期不重试；`windows` 为 `null` 时该拍跳过、不成帧。
+- 写帧失败或客户端断开时按设备流统一收尾：清除定时器并触发 abort 守卫。
 
 ---
 
