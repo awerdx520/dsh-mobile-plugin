@@ -192,3 +192,16 @@ test('source contract: executeCommand passes submittedAttachments, not images', 
   assert.ok(body.includes('submittedAttachments: []'), 'args 必须带 submittedAttachments: []');
   assert.equal(/images:/.test(body), false, 'args 里不能出现 images');
 });
+
+test('commandOnly prevents permission changes from falling through to a prompt', async () => {
+  for (const options of [{ unknown: true }, { gateway: false }]) {
+    const { ctx } = makeCtx(options);
+    const res = response();
+    await handleSend(ctx, request({
+      sessionId: 's-1', commandOnly: true,
+      content: [{ type: 'text', text: '/permission read-only' }],
+    }), res);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'command-unavailable');
+  }
+});
