@@ -928,3 +928,16 @@ test('同候选的失败隧道不复用，重新会合会重新启动该peer', a
   session._event({ event: 'p2pReady', peerKey: 'a', url: 'http://new', candidates: [] }); await second;
   await session.stop();
 });
+
+test('会合区分部署限制与设备开关，禁用时不启动隧道', async () => {
+  for (const blocked of [true, false]) {
+    const handler = createP2PRendezvousHandler({ p2p: {
+      status: () => ({ blocked, enabled: false }),
+      open: () => assert.fail('disabled'),
+    } });
+    const { req, res } = fakeHttp({ candidates: [] });
+    const result = await captureJson(() => handler(null, req, res), res);
+    assert.equal(result.available, false);
+    assert.equal(result.reason, blocked ? 'policy-disabled' : 'p2p-disabled');
+  }
+});
