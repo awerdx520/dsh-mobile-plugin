@@ -9,7 +9,7 @@
  *  2. AAD：seq / streamId / 方向都绑在里面，挪一个字节就解不开；
  *  3. 序号：重放与错序一律拒（每条流的三个计数器各自从 1 开始）；
  *  4. **两端对得上**：用同一份 deviceKey 各自派生密钥，App 封的帧插件能解、插件封的帧 App 能解。
- *     App 侧用 `app/scripts/load-ts.js` 加载真实现（主仓里跑；单独检出插件仓库时整组 skip）。
+ *     App 侧加载 RN 或原主仓的真实实现（主仓里跑；单独检出插件仓库时整组 skip）。
  *
  * 明文这条也钉着：没声明 `enc` 的连接照旧走老帧（本机调试、老 App 都用它）。
  *
@@ -27,18 +27,40 @@ const frames = require(path.join(root, 'dsh-mobile-plugin', 'lib', 'mobile', 'vo
 const protocol = require(path.join(root, 'dsh-mobile-plugin', 'lib', 'mobile', 'voice', 'protocol.js'));
 const e2ee = require(path.join(root, 'dsh-mobile-plugin', 'lib', 'shared', 'e2ee.js'));
 
-// App 侧真实现：要有主仓的 `app/` 在场。单独检出插件仓库时带理由 skip，而不是让 require 当场抛。
-let loadTsFromApp = null;
-let registerStub = () => {};
-try {
-  ({ loadTsFromApp, registerStub } = require(path.join(root, 'app', 'scripts', 'load-ts.js')));
-} catch {
-  // 主仓的 app/ 不在场
+// 与 RN 客户端并排检出时直接运行它的 TypeScript 实现，独立检出仍兼容原主仓。
+const mobile = path.join(root, 'dsh-mobile-app', 'mobile');
+let appFrames;
+const rnReady = fs.existsSync(path.join(mobile, 'src/core/voice.ts')) && fs.existsSync(path.join(mobile, 'node_modules/vitest'));
+if (rnReady) {
+  const { createRequire } = require('node:module');
+  const appRequire = createRequire(path.join(mobile, 'package.json'));
+  const vitestRequire = createRequire(appRequire.resolve('vitest'));
+  test.before(async () => {
+    const vite = vitestRequire('vite');
+    const server = await vite.createServer({ root: mobile, configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+    try {
+      const { voiceFrames } = await server.ssrLoadModule('/src/core/voice.ts');
+      const { deriveSessionKeys } = await server.ssrLoadModule('/src/core/e2ee.ts');
+      appFrames = {
+        createVoiceCipher({ deviceKey, streamId }) {
+          const cipher = voiceFrames(deriveSessionKeys(deviceKey), streamId);
+          return {
+            sealAudio: cipher.audio,
+            sealControl: text => cipher.control(JSON.parse(text).t),
+            openServer(text) {
+              try { return JSON.stringify(cipher.read(text)); } catch { return null; }
+            },
+          };
+        },
+      };
+    } finally { await server.close(); }
+  });
+} else if (fs.existsSync(path.join(root, 'app', 'scripts', 'load-ts.js'))) {
+  const { loadTsFromApp, registerStub } = require(path.join(root, 'app', 'scripts', 'load-ts.js'));
+  registerStub('react-native', { NativeModules: {} });
+  appFrames = loadTsFromApp('src/services/voice/frames');
 }
-const SKIP_NO_APP = loadTsFromApp ? false : '主仓的 app/ 不在场（单独检出插件仓库时）';
-// App 的帧模块不碰原生，但同一条链上的模块要 `react-native` 的假体；给一份空实现即可。
-registerStub('react-native', { NativeModules: {} });
-const appFrames = loadTsFromApp ? loadTsFromApp('src/services/voice/frames') : null;
+const SKIP_NO_APP = appFrames || rnReady ? false : '未检出配套客户端或未安装依赖';
 
 const DEVICE_KEY_BYTES = Buffer.alloc(32, 0x22);
 const DEVICE_KEY = DEVICE_KEY_BYTES.toString('base64url');
