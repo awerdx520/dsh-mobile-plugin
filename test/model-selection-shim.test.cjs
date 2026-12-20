@@ -138,3 +138,30 @@ test('宿主没给默认模型时不下发 defaultModel（App 宁可显示「选
   assert.deepEqual(out.result.value.current, { provider: 'p', model: 'session-model' });
   assert.equal('defaultModel' in out.result.value, false);
 });
+
+test('当前宿主使用 models/catalog，保留账号档位和部分渠道错误', async () => {
+  const calls = [];
+  const reasoning = { efforts: [{ id: 'high', name: '高' }], defaultEffort: 'high' };
+  const gateway = { async invoke({namespace, method, args}) {
+    calls.push([namespace, method, args]);
+    return {
+      default: { provider: 'account', model: 'm' },
+      groups: [{ id: 'account', name: 'Account', models: [{ id: 'm', name: 'M', reasoning }] }],
+      failures: [{ id: 'offline' }],
+    };
+  }};
+  const out = await modelCatalog({ get: key => key === 'typertGateway' ? gateway : null }, {});
+  assert.deepEqual(calls, [['models', 'catalog', {}]]);
+  assert.deepEqual(out.result.value.groups[0].models[0].reasoning, reasoning);
+  assert.deepEqual(out.result.value.failures, [{ id: 'offline' }]);
+  assert.equal(out.result.value.defaultModel.provider, 'account');
+});
+
+test('模型目录拒绝访问时不能改走旧接口', async () => {
+  const gateway = { async invoke({ namespace }) {
+    assert.equal(namespace, 'models');
+    throw Object.assign(new Error('denied'), { code: 'permission-denied' });
+  }};
+  const out = await modelCatalog({ get: key => key === 'typertGateway' ? gateway : null }, {});
+  assert.equal(out.result.error.code, 'permission-denied');
+});

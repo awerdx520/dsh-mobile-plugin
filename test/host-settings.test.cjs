@@ -447,7 +447,7 @@ test('llm/models：把宿主的模型目录压成选择器形状（空组与坏�
             value: {
               groups: [
                 { id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-chat', name: 'DeepSeek Chat', reasoningEfforts: { low: 'low', max: 'max' } }, { id: '', name: '坏条目' }] },
-                { id: 'noname', name: '', models: [{ id: 'm1', name: '' }, { id: 'm2', name: 'M2', reasoningEfforts: ['low', 'high'] }] },
+                { id: 'noname', name: '', models: [{ id: 'm1', name: '' }, { id: 'm2', name: 'M2', reasoningEfforts: ['low', 'high'] }, { id: 'm3', reasoning: { efforts: [{ id: 'max', name: '最高' }, null] } }] },
                 { id: 'empty', name: '空组', models: [] },
                 { id: '', name: '没 id', models: [{ id: 'x', name: 'X' }] },
               ],
@@ -473,6 +473,7 @@ test('llm/models：把宿主的模型目录压成选择器形状（空组与坏�
   assert.equal(body.groups[1].models[0].name, 'm1');
   // 推理强度档位：宿主给「id → 显示名」的表或数组都认，没有这一项就不带这个字段。
   assert.deepEqual(body.groups[1].models[1].reasoningEfforts, ['low', 'high']);
+  assert.deepEqual(body.groups[1].models[2].reasoningEfforts, ['max']);
   assert.equal('reasoningEfforts' in body.groups[1].models[0], false);
 });
 
