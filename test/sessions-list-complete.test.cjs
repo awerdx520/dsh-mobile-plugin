@@ -116,3 +116,23 @@ test('unchanged session previews are reused across list refreshes', async () => 
 
   assert.equal(historyCalls, 1);
 });
+
+test('会话首屏与续页共享同一份结果，不能跨设备读取', async () => {
+  const { handleSessions } = require('../lib/mobile/sessions.js');
+  const { ctx } = makeCtx(150);
+  async function fetchPage(query, deviceId = 'a') {
+    const res = { writeHead(status) { this.status = status; }, end(data) { this.body = JSON.parse(data); } };
+    await handleSessions(ctx, { url: '/sessions?pageSize=128' + query, headers: {}, __dshRecord: { deviceId } }, res);
+    return res;
+  }
+  const first = await fetchPage('');
+  assert.equal(first.body.items.length, 128);
+  assert.equal(first.body.page.total, 150);
+  const params = '&offset=128&snapshot=' + first.body.page.snapshot;
+  ctx.apiProxy.sessions.list = async () => { throw Error('不应重复拉取'); };
+  assert.equal((await fetchPage(params, 'b')).status, 409);
+  const rest = await fetchPage(params);
+  assert.equal(rest.body.items.length, 22);
+  assert.equal(rest.body.page.next, null);
+  assert.equal(rest.body.revision, first.body.revision);
+});

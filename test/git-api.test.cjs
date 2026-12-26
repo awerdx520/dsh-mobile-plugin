@@ -605,3 +605,25 @@ test('AI 提交信息：文件多时给全量清单 + 抽样 diff，答复里的
   assert.match(prompt, /这只是抽样/);
   assert.match(prompt, /f11\.txt/);
 });
+
+test('分批读取按冲突和暂存优先，续页复用同一仓库快照并重新校验权限', async t => {
+  const root = makeProject(t);
+  const ctx = ctxFor(root);
+  fs.appendFileSync(path.join(root, 'a.txt'), 'staged\n');
+  sh(root, 'add', 'a.txt');
+  fs.appendFileSync(path.join(root, 'a.txt'), 'changed\n');
+  fs.writeFileSync(path.join(root, 'new.txt'), 'new');
+  const get = params => call(gitApi.handleGitStatus, ctx, '/git/status' + q({ workspaceId: 'w1', ...params }));
+  const first = await get({ pageSize: 1 });
+  assert.equal(first.body.staged[0].path, 'a.txt');
+  assert.equal(first.body.page.total, 3);
+  fs.writeFileSync(path.join(root, 'later.txt'), 'later');
+  const next = { pageSize: 10, offset: first.body.page.next, snapshot: first.body.page.snapshot };
+  const rest = await get(next);
+  assert.equal(rest.body.page.next, null);
+  assert.equal(rest.body.unstaged[0].path, 'a.txt');
+  assert.deepEqual(rest.body.untracked.map(x => x.path), ['new.txt']);
+  assert.equal((await get({ ...next, workspaceId: 'other' })).status, 403);
+  assert.equal((await get({ ...next, snapshot: 'unknown' })).status, 409);
+  assert.equal((await get({})).body.untracked.length, 2);
+});

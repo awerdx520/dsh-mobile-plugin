@@ -311,3 +311,16 @@ test('老那条 /directory/list 还在，且没有被这条顶掉（选目录不
   const legacyImpl = legacy.handler.innerHandler || legacy.handler;
   assert.equal(legacyImpl, require(path.join(ROOT, 'lib', 'mobile', 'workspaces.js')).handleListDirectory);
 });
+
+test('分页目录保持顺序，新增文件不会挤掉后续页', async t => {
+  const dir = makeTree();
+  t.after(() => fs.rmSync(dir, {recursive:true,force:true}));
+  const query = '?' + new URLSearchParams({path:dir});
+  const all = (await listing(query)).body.listing.entries;
+  const first = (await listing(query + '&pageSize=3')).body;
+  fs.writeFileSync(path.join(dir, '001.txt'), 'new');
+  const rest = (await listing(query + '&pageSize=10&offset=3&snapshot=' + first.page.snapshot)).body;
+  assert.equal(first.page.next, 3);
+  assert.equal(rest.page.next, null);
+  assert.deepEqual(first.listing.entries.concat(rest.listing.entries), all);
+});
