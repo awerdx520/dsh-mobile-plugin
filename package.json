@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.170",
+  "version": "0.5.171",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,23 +117,23 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.170",
+    "version": "0.5.171",
     "kinds": [
       "feature",
       "fix"
     ],
     "notes": {
-      "zh-Hans": "- 支持分页加载会话、Git 状态和目录列表，翻页时保持顺序稳定。修复了多台设备同时查看 CPU 用量时采样相互干扰的问题。",
-      "zh-Hant": "- 支援分頁載入工作階段、Git 狀態和目錄清單，翻頁時順序保持穩定。修正了多部裝置同時查看 CPU 用量時取樣互相干擾的問題。",
-      "en": "- Sessions, Git status and directory listings now support pagination with stable ordering. Fixed interference between CPU readings on different devices.",
-      "ja": "- セッション、Git の状態、ディレクトリ一覧を順序を保ったままページごとに読み込めます。複数の端末で CPU 使用率を確認すると測定値に影響が出る問題を修正しました。",
-      "ko": "- 세션, Git 상태, 디렉터리 목록을 순서를 유지하며 페이지별로 불러올 수 있습니다. 여러 기기에서 CPU 사용량을 동시에 조회할 때 측정값이 서로 영향을 주는 문제를 수정했습니다.",
-      "de": "- Sitzungen, Git-Status und Verzeichnislisten lassen sich seitenweise in stabiler Reihenfolge laden. CPU-Messungen auf verschiedenen Geräten beeinflussen sich nicht mehr gegenseitig.",
-      "es": "- Las sesiones, el estado de Git y los directorios se pueden cargar por páginas sin alterar el orden. Se corrigieron las interferencias entre mediciones de CPU en distintos dispositivos.",
-      "fr": "- Les sessions, l’état Git et les répertoires peuvent être chargés par pages en conservant leur ordre. Les relevés du processeur sur différents appareils ne se perturbent plus.",
-      "pt": "- Sessões, status do Git e diretórios podem ser carregados por página mantendo a ordem. Corrigimos a interferência entre leituras de CPU em dispositivos diferentes.",
-      "ru": "- Сеансы, статус Git и содержимое каталогов можно загружать постранично с сохранением порядка. Измерения загрузки процессора на разных устройствах больше не влияют друг на друга.",
-      "tr": "- Oturumlar, Git durumu ve dizin listeleri sıralama korunarak sayfa sayfa yüklenebilir. Farklı cihazlardaki CPU ölçümlerinin birbirini etkilemesi sorunu giderildi."
+      "zh-Hans": "- 手机可单条确认永久删除已归档会话，电脑端下次启动时清理。移除手机端清空全部归档的接口，修复按 ID 删除时可能跳过归档检查的问题。",
+      "zh-Hant": "- 手機可逐筆確認永久刪除已封存的工作階段，電腦端下次啟動時清理。移除手機端清空全部封存的介面，修正依 ID 刪除時可能略過封存檢查的問題。",
+      "en": "- Mobile users can confirm permanent deletion of one archived session at a time. Cleanup runs at the next host startup. Removed the mobile bulk cleanup endpoint and fixed archive checks for explicit session IDs.",
+      "ja": "- スマホでアーカイブ済みのセッションを個別に削除予約でき、次回ホスト起動時に完全に削除されます。一括削除 API を廃止し、ID 指定時のアーカイブ確認漏れを修正しました。",
+      "ko": "- 모바일에서 보관된 세션을 하나씩 영구 삭제하도록 예약하면 다음 호스트 시작 시 삭제됩니다. 모바일 일괄 삭제 API를 제거하고 ID 지정 시 보관 여부 확인이 누락되는 문제를 수정했습니다.",
+      "de": "- Archivierte Sitzungen können mobil einzeln zur endgültigen Löschung beim nächsten Hoststart vorgemerkt werden. Die mobile Sammellöschung entfällt. Auch bei Angabe einer ID wird der Archivstatus geprüft.",
+      "es": "- Desde el móvil se puede confirmar el borrado de una sesión archivada al próximo inicio del servidor. Se retiró la API móvil de borrado masivo y se corrigió la comprobación del archivo por ID.",
+      "fr": "- Sur mobile, la suppression définitive d’une session archivée prend effet au prochain démarrage de l’hôte. La suppression en masse a été retirée de l’API mobile et le contrôle de l’archivage par identifiant a été corrigé.",
+      "pt": "- No celular, confirme a exclusão de uma sessão arquivada na próxima inicialização do host. Removemos a API móvel de exclusão em massa e corrigimos a verificação do arquivamento por ID.",
+      "ru": "- На телефоне можно подтвердить удаление отдельного архивного сеанса при следующем запуске хоста. Удалён мобильный API массовой очистки и исправлена проверка архивации по ID.",
+      "tr": "- Mobilde arşivlenmiş oturumlar tek tek silinmek üzere işaretlenebilir. Silme işlemi sunucu tekrar başladığında gerçekleşir. Mobil toplu silme API’si kaldırıldı ve kimlikle seçimde arşiv denetimi düzeltildi."
     }
   }
 }
