@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.169",
+  "version": "0.5.170",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,22 +117,23 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.169",
+    "version": "0.5.170",
     "kinds": [
-      "feature"
+      "feature",
+      "fix"
     ],
     "notes": {
-      "zh-Hans": "- 手机查看机器信息时，每 3 秒更新 CPU、内存和磁盘用量。支持低频告警采样，WSL 环境下可同时查看 Windows 用量。",
-      "zh-Hant": "- 手機查看電腦資訊時，每 3 秒更新 CPU、記憶體和磁碟用量。支援低頻警示取樣，在 WSL 下也能查看 Windows 用量。",
-      "en": "- View CPU, memory and disk usage on your phone with updates every three seconds. Alerts use less frequent sampling. WSL hosts also report Windows usage.",
-      "ja": "- スマートフォンで CPU、メモリ、ディスクの使用状況を 3 秒ごとに確認できます。通知用の低頻度サンプリングと WSL 環境での Windows 使用状況の表示にも対応しました。",
-      "ko": "- 휴대폰에서 CPU, 메모리, 디스크 사용량을 3초마다 확인할 수 있습니다. 알림용 저빈도 샘플링과 WSL 환경에서의 Windows 사용량 표시를 지원합니다.",
-      "de": "- CPU-, Speicher- und Festplattenauslastung auf dem Handy alle drei Sekunden aktualisieren. Für Warnungen wird seltener gemessen. WSL meldet auch Windows-Werte.",
-      "es": "- Consulta el uso de CPU, memoria y disco en el móvil cada tres segundos. Las alertas usan un muestreo menos frecuente. WSL también muestra el uso de Windows.",
-      "fr": "- Suivez l’utilisation du processeur, de la mémoire et du disque sur mobile toutes les trois secondes. Les alertes utilisent des mesures moins fréquentes. WSL affiche aussi les données de Windows.",
-      "pt": "- Veja o uso de CPU, memória e disco no celular a cada três segundos. Os alertas usam amostras menos frequentes. O WSL também mostra o uso do Windows.",
-      "ru": "- Загрузка процессора, памяти и диска на телефоне обновляется каждые три секунды. Для уведомлений замеры выполняются реже. В WSL также видны данные Windows.",
-      "tr": "- Telefonda işlemci, bellek ve disk kullanımı üç saniyede bir güncellenir. Uyarılar için daha seyrek örnek alınır. WSL ortamında Windows kullanımı da görünür."
+      "zh-Hans": "- 支持分页加载会话、Git 状态和目录列表，翻页时保持顺序稳定。修复了多台设备同时查看 CPU 用量时采样相互干扰的问题。",
+      "zh-Hant": "- 支援分頁載入工作階段、Git 狀態和目錄清單，翻頁時順序保持穩定。修正了多部裝置同時查看 CPU 用量時取樣互相干擾的問題。",
+      "en": "- Sessions, Git status and directory listings now support pagination with stable ordering. Fixed interference between CPU readings on different devices.",
+      "ja": "- セッション、Git の状態、ディレクトリ一覧を順序を保ったままページごとに読み込めます。複数の端末で CPU 使用率を確認すると測定値に影響が出る問題を修正しました。",
+      "ko": "- 세션, Git 상태, 디렉터리 목록을 순서를 유지하며 페이지별로 불러올 수 있습니다. 여러 기기에서 CPU 사용량을 동시에 조회할 때 측정값이 서로 영향을 주는 문제를 수정했습니다.",
+      "de": "- Sitzungen, Git-Status und Verzeichnislisten lassen sich seitenweise in stabiler Reihenfolge laden. CPU-Messungen auf verschiedenen Geräten beeinflussen sich nicht mehr gegenseitig.",
+      "es": "- Las sesiones, el estado de Git y los directorios se pueden cargar por páginas sin alterar el orden. Se corrigieron las interferencias entre mediciones de CPU en distintos dispositivos.",
+      "fr": "- Les sessions, l’état Git et les répertoires peuvent être chargés par pages en conservant leur ordre. Les relevés du processeur sur différents appareils ne se perturbent plus.",
+      "pt": "- Sessões, status do Git e diretórios podem ser carregados por página mantendo a ordem. Corrigimos a interferência entre leituras de CPU em dispositivos diferentes.",
+      "ru": "- Сеансы, статус Git и содержимое каталогов можно загружать постранично с сохранением порядка. Измерения загрузки процессора на разных устройствах больше не влияют друг на друга.",
+      "tr": "- Oturumlar, Git durumu ve dizin listeleri sıralama korunarak sayfa sayfa yüklenebilir. Farklı cihazlardaki CPU ölçümlerinin birbirini etkilemesi sorunu giderildi."
     }
   }
 }
