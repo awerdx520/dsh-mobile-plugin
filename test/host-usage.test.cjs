@@ -199,7 +199,7 @@ test('sampleWindowsUsage：60s TTL 缓存内不重复 spawn，过期后重采', 
   assert.equal(calls, 2, '超过 TTL 后必须重新采样');
 });
 
-test('sampleWindowsUsage：失败结果不缓存，下次调用会重新尝试并成功', async () => {
+test('sampleWindowsUsage：失败冷却后重新尝试并成功', async () => {
   let now = 1000;
   let calls = 0;
   const execFile = async () => {
@@ -211,8 +211,9 @@ test('sampleWindowsUsage：失败结果不缓存，下次调用会重新尝试�
   assert.equal(await usage.sampleWindowsUsage({ execFile, now: () => now }), null);
   assert.equal(calls, 1);
 
+  now += 60_000;
   const second = await usage.sampleWindowsUsage({ execFile, now: () => now });
-  assert.equal(calls, 2, '失败后未命中缓存，必须重新 spawn');
+  assert.equal(calls, 2);
   assert.deepEqual(second, {
     cpuPct: 12.5,
     mem: { used: 8 * GiB, total: 16 * GiB, pct: 50 },
@@ -225,7 +226,7 @@ test('sampleWindowsUsage：失败结果不缓存，下次调用会重新尝试�
   assert.deepEqual(third, second);
 });
 
-test('sampleWindowsUsage：连续失败每次都重试，不落失败缓存', async () => {
+test('sampleWindowsUsage：连续失败时实时订阅也要等待 60 秒', async () => {
   let calls = 0;
   const execFile = async () => {
     calls += 1;
@@ -234,7 +235,10 @@ test('sampleWindowsUsage：连续失败每次都重试，不落失败缓存', as
 
   assert.equal(await usage.sampleWindowsUsage({ execFile, now: () => 1000 }), null);
   assert.equal(await usage.sampleWindowsUsage({ execFile, now: () => 1000 }), null);
-  assert.equal(calls, 2, '失败结果不得阻止下一次调用重试');
+  await usage.sampleWindowsUsage({ execFile, now: 60999, ttlMs: 1000 });
+  assert.equal(calls, 1);
+  await usage.sampleWindowsUsage({ execFile, now: 61000, ttlMs: 1000 });
+  assert.equal(calls, 2);
 });
 
 test('sampleWindowsUsage：并发调用共用同一个在飞 Promise（in-flight 去重）', async () => {
@@ -289,4 +293,24 @@ test('getUsage：WSL 环境下分别返回 wsl 与 windows 两份状态', async 
   assert.ok(result.windows);
   assert.equal(result.windows.mem.pct, 50);
   assert.equal(result.windows.disk.pct, 25);
+});
+
+test('交错订阅独立计算 CPU，两条流在同一时刻读取不丢数据', () => {
+  let times = { user: 0, idle: 0 };
+  const os = fakeOs({ cpus: () => [{ times }] });
+  const a = {}, b = {};
+  const read = cpuState => usage.sampleLinuxUsage({ os, cpuState }).cpuPct;
+  assert.equal(read(a), null);
+  times = { user: 29000, idle: 0 };
+  read(b);
+  times = { user: 29000, idle: 1000 };
+  assert.equal(read(a), 96.7);
+  assert.equal(read(b), 0);
+});
+
+test('普通短连接首帧在自己的采样窗口内计算 CPU', async () => {
+  let tick = 0;
+  const os = fakeOs({ cpus: () => [{ times: { user: 3 * ++tick, idle: tick } }] });
+  const sample = usage.createUsageSampler({ os, env: {}, fs: fakeFs({}) });
+  assert.equal((await sample(false)).wsl.cpuPct, 75);
 });

@@ -402,3 +402,55 @@ test('告警订阅保持低频，未越过变化阈值也能收到 90% 的读数
     h.restore();
   }
 });
+
+test('实时订阅的 Windows 采样挂起期间持续推送 Linux，同一 Windows 样本只发一次', async () => {
+  const h = harness();
+  const ctl = hangingMux();
+  const res = response();
+  const req = request();
+  req.url += '?usage=live';
+  let release;
+  const windows = new Promise(resolve => { release = resolve; });
+  const pending = handleDeviceStream(makeCtx(ctl.mux), req, res, {
+    getUsage: () => ({ wsl: linuxState(), windows }),
+  });
+  try {
+    await flush();
+    h.tick(3000);
+    await flush();
+    assert.deepEqual(usageFrames(res).map(f => f.host), ['wsl', 'wsl']);
+    release(windowsState());
+    await flush();
+    assert.deepEqual(usageFrames(res).map(f => f.host), ['wsl', 'wsl', 'windows']);
+  } finally {
+    res.emit('close');
+    ctl.release();
+    h.restore();
+    await pending;
+  }
+});
+
+test('普通订阅最多等 Windows 十秒，超时先发 Linux，迟到的 Windows 只补一次', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ctl = hangingMux();
+  const res = response();
+  let release;
+  const windows = new Promise(resolve => { release = resolve; });
+  const pending = handleDeviceStream(makeCtx(ctl.mux), request(), res, {
+    getUsage: () => ({ wsl: linuxState(), windows }),
+  });
+  try {
+    await flush();
+    t.mock.timers.tick(9999);
+    assert.equal(usageFrames(res).length, 0);
+    t.mock.timers.tick(1);
+    assert.deepEqual(usageFrames(res).map(f => f.host), ['wsl']);
+    release(windowsState());
+    await flush();
+    assert.deepEqual(usageFrames(res).map(f => f.host), ['wsl', 'windows']);
+  } finally {
+    res.emit('close');
+    ctl.release();
+    await pending;
+  }
+});

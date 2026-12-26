@@ -499,8 +499,10 @@ hex 还是 base64），先修到全绿再联调。
   `cpuPct` 变化 ≥ 5 个百分点、`mem.pct` 变化 ≥ 5 个百分点、`disk.pct` 变化 ≥ 1 个百分点，
   或 `idle` 翻转。`load` 不单独触发，只随帧更新。比较时忽略 `at`，按 `host` 各自维护上一份
   已推状态。
-- Windows 采样受 `host-usage` 的 60s TTL 缓存 + in-flight 去重保护：每周期最多启动一次
-  `powershell.exe`，失败返回 `null` 且本周期不重试；`windows` 为 `null` 时该拍跳过、不成帧。
+- 每条连接独立维护 Linux CPU 基线。普通订阅和监控订阅在首帧前间隔 250ms 读取两次，供只接收首批数据的后台任务使用。
+- 普通订阅首帧最多等 Windows 10 秒，以便后台客户端一起收到两侧数据。超时先发 Linux，Windows 就绪后再补发。
+- `?usage=monitor` 每 30 秒推送，`?usage=live` 每 3 秒推送并标记 `live: true`。两种模式都跳过变化阈值判断，Linux 独立推送。
+- Windows 成功结果缓存 60 秒，实时订阅按 1 秒有效期读取。并发调用共用一次 PowerShell 采样，失败后所有模式冷却 60 秒，期间省略 Windows 帧。
 - 写帧失败或客户端断开时按设备流统一收尾：清除定时器并触发 abort 守卫。
 
 ---
