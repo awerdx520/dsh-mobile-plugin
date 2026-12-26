@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.168",
+  "version": "0.5.169",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,22 +117,22 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.168",
+    "version": "0.5.169",
     "kinds": [
-      "fix"
+      "feature"
     ],
     "notes": {
-      "zh-Hans": "- 总控令牌分为读写两枚：控制面只公开读令牌，写令牌用于设备注册与上报；旧版总控的注册回执不含 read_token 时沿用同一枚令牌以保持兼容；切换总控地址或实例 ID 后不再沿用旧的读令牌。",
-      "zh-Hant": "- 總控權杖分為讀寫兩枚：控制面只公開讀權杖，寫權杖用於裝置註冊與上報；舊版總控的註冊回執不含 read_token 時沿用同一枚權杖以保持相容；切換總控位址或執行個體 ID 後不再沿用舊的讀權杖。",
-      "en": "- Control tokens are now split into read and write tokens: the control plane only exposes the read token, while the write token is used for device registration and reporting. When an older relay omits read_token in its registration receipt, the same token is reused for compatibility. After switching the control URL or instance ID, the old read token is no longer exposed.",
-      "ja": "- 制御トークンを読み取り用と書き込み用の2つに分離しました。制御プレーンには読み取りトークンのみを公開し、書き込みトークンはデバイス登録と報告に使用します。旧版中継の登録応答が read_token を省略した場合は、互換性のため同じトークンを読み取りにも使用します。制御 URL やインスタンス ID を切り替えると、以前の読み取りトークンは公開されなくなります。",
-      "ko": "- 제어 토큰이 읽기/쓰기 두 개로 분리되었습니다. 제어 플레인에는 읽기 토큰만 노출되고, 쓰기 토큰은 기기 등록과 보고에 사용됩니다. 구버전 릴레이의 등록 응답에 read_token이 없으면 호환을 위해 같은 토큰을 읽기에도 사용합니다. 제어 주소나 인스턴스 ID를 바꾸면 이전 읽기 토큰은 더 이상 노출되지 않습니다.",
-      "de": "- Steuerungstokens sind jetzt in Lese- und Schreibtoken getrennt: Die Steuerebene zeigt nur das Lesetoken an, während das Schreibtoken für Geräteregistrierung und Meldungen verwendet wird. Fehlt read_token in der Registrierungsantwort eines älteren Relays, wird aus Kompatibilitätsgründen dasselbe Token weitergenutzt. Nach einem Wechsel der Steueradresse oder Instanz-ID wird das alte Lesetoken nicht mehr preisgegeben.",
-      "es": "- Los tokens de control se separan en dos: lectura y escritura. El plano de control solo expone el token de lectura, mientras que el de escritura se usa para el registro y los informes del dispositivo. Si un relé antiguo omite read_token en su respuesta de registro, se reutiliza el mismo token por compatibilidad. Al cambiar la dirección de control o el ID de instancia, el token de lectura anterior deja de exponerse.",
-      "fr": "- Les jetons de contrôle sont désormais séparés en deux : lecture et écriture. Le plan de contrôle n'expose que le jeton de lecture, tandis que le jeton d'écriture sert à l'enregistrement et aux rapports de l'appareil. Si un relais plus ancien omet read_token dans sa réponse d'enregistrement, le même jeton est réutilisé par compatibilité. Après un changement d'adresse de contrôle ou d'ID d'instance, l'ancien jeton de lecture n'est plus exposé.",
-      "pt": "- Os tokens de controle agora são separados em dois: leitura e escrita. O plano de controle expõe apenas o token de leitura, enquanto o token de escrita é usado no registro e nos relatórios do dispositivo. Se um relé antigo omitir read_token na resposta de registro, o mesmo token é reutilizado por compatibilidade. Ao trocar o endereço de controle ou o ID da instância, o token de leitura anterior deixa de ser exposto.",
-      "ru": "- Токены управления разделены на токен чтения и токен записи: плоскость управления показывает только токен чтения, а токен записи используется для регистрации устройства и отчётов. Если старый ретранслятор опускает read_token в ответе на регистрацию, тот же токен переиспользуется для совместимости. После смены адреса управления или ID экземпляра старый токен чтения больше не раскрывается.",
-      "tr": "- Kontrol belirteçleri artık okuma ve yazma olmak üzere ikiye ayrıldı: kontrol düzlemi yalnızca okuma belirtecini gösterir, yazma belirteci ise cihaz kaydı ve raporlama için kullanılır. Eski bir aktarıcı kayıt yanıtında read_token alanını atlarsa uyumluluk için aynı belirteç yeniden kullanılır. Kontrol adresi veya örnek kimliği değiştirildiğinde eski okuma belirteci artık gösterilmez."
+      "zh-Hans": "- 手机查看机器信息时，每 3 秒更新 CPU、内存和磁盘用量。支持低频告警采样，WSL 环境下可同时查看 Windows 用量。",
+      "zh-Hant": "- 手機查看電腦資訊時，每 3 秒更新 CPU、記憶體和磁碟用量。支援低頻警示取樣，在 WSL 下也能查看 Windows 用量。",
+      "en": "- View CPU, memory and disk usage on your phone with updates every three seconds. Alerts use less frequent sampling. WSL hosts also report Windows usage.",
+      "ja": "- スマートフォンで CPU、メモリ、ディスクの使用状況を 3 秒ごとに確認できます。通知用の低頻度サンプリングと WSL 環境での Windows 使用状況の表示にも対応しました。",
+      "ko": "- 휴대폰에서 CPU, 메모리, 디스크 사용량을 3초마다 확인할 수 있습니다. 알림용 저빈도 샘플링과 WSL 환경에서의 Windows 사용량 표시를 지원합니다.",
+      "de": "- CPU-, Speicher- und Festplattenauslastung auf dem Handy alle drei Sekunden aktualisieren. Für Warnungen wird seltener gemessen. WSL meldet auch Windows-Werte.",
+      "es": "- Consulta el uso de CPU, memoria y disco en el móvil cada tres segundos. Las alertas usan un muestreo menos frecuente. WSL también muestra el uso de Windows.",
+      "fr": "- Suivez l’utilisation du processeur, de la mémoire et du disque sur mobile toutes les trois secondes. Les alertes utilisent des mesures moins fréquentes. WSL affiche aussi les données de Windows.",
+      "pt": "- Veja o uso de CPU, memória e disco no celular a cada três segundos. Os alertas usam amostras menos frequentes. O WSL também mostra o uso do Windows.",
+      "ru": "- Загрузка процессора, памяти и диска на телефоне обновляется каждые три секунды. Для уведомлений замеры выполняются реже. В WSL также видны данные Windows.",
+      "tr": "- Telefonda işlemci, bellek ve disk kullanımı üç saniyede bir güncellenir. Uyarılar için daha seyrek örnek alınır. WSL ortamında Windows kullanımı da görünür."
     }
   }
 }
