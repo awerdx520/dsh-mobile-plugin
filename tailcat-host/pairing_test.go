@@ -3,13 +3,21 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"tailscale.com/derp/derpserver"
+	"tailscale.com/tailcfg"
+	"tailscale.com/types/key"
 
 	dshmobile "dshmobile.local/tailcat-host/mobile"
 )
@@ -25,7 +33,11 @@ func TestPairingWindowExchangesBootstrapForNormalAddress(t *testing.T) {
 	stdin, feed := io.Pipe()
 	read, stdout := io.Pipe()
 	done := make(chan error, 1)
-	go func() { done <- Run(stdin, stdout, Option{}) }()
+	var start Starter
+	if os.Getenv("DSH_TEST_PUBLIC_DERP") != "1" {
+		start = localPairingStarter(t)
+	}
+	go func() { done <- Run(stdin, stdout, Option{Start: start}) }()
 
 	events := make(chan map[string]any, 32)
 	go func() {
@@ -203,4 +215,24 @@ func itoa(value int) string {
 		value /= 10
 	}
 	return string(out)
+}
+
+func localPairingStarter(t *testing.T) Starter {
+	t.Helper()
+	// 使用真实的本地 DERP，避免公网中继的可达性决定配对测试结果。
+	relay := derpserver.New(key.NewNode(), t.Logf)
+	server := httptest.NewTLSServer(derpserver.Handler(relay))
+	t.Cleanup(func() {
+		if err := relay.Close(); err != nil {
+			t.Errorf("关闭测试中继: %v", err)
+		}
+		server.Close()
+	})
+	port := server.Listener.Addr().(*net.TCPAddr).Port
+	return func(ctx context.Context, spec Spec) (Running, error) {
+		spec.Region = &tailcfg.DERPRegion{RegionID: 999, RegionCode: "local", Nodes: []*tailcfg.DERPNode{{
+			Name: "local", RegionID: 999, HostName: "127.0.0.1", IPv4: "127.0.0.1", DERPPort: port, InsecureForTests: true,
+		}}}
+		return realStart(ctx, spec)
+	}
 }
