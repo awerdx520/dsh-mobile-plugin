@@ -388,7 +388,8 @@ hex 还是 base64），先修到全绿再联调。
 
 - `/api/mobile/v1/workspaces`、`/directory/list`、`/directory/roots`、`/directory/listing`、`/directory/create`
 - `/api/mobile/v1/workspace/create`、`/delete`、`/move`、`/move-session`、`/rename`
-- `/api/mobile/v1/workspace/archive-session`、`/unarchive-session`、`/pin-session`、`/unpin-session`、`/clear-archived`
+- `/api/mobile/v1/workspace/archive-session`、`/unarchive-session`、`/pin-session`、`/unpin-session`、`/delete-session`
+- 单条永久删除使用 POST `/api/mobile/v1/workspace/delete-session`，仅接受 `{ sessionId, confirm: true }` 和可选 requestId。需要文件写权限和工作区授权。成功返回 `{ ok: true, sessionId, queued: true }`，仅排队清理已归档、非空、未运行的 JSONL 会话。下次宿主启动时删除。移动端不提供全部清理。
 - 按工作区授权：受限设备的 `/workspaces` 与 `/sessions` 只返回范围内条目；越界的 `/session` 回 403 `workspace-forbidden`。范围语义见 `SECURITY.md`。
 
 **审计**

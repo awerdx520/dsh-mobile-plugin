@@ -534,3 +534,50 @@ test('变异证明：移除手机SQLite拒绝会被明确失败断言抓住', as
   await assert.rejects(() => expectSqliteRejected(mutant.exports.handleClearArchived), (error) => error instanceof assert.AssertionError
     && error.message.includes('SQLite永久清理必须返回明确失败'));
 });
+
+test('手机仅允许明确确认的单条归档删除，限制工作区并防止补采时被恢复', async (t) => {
+  const { handleDeleteSession } = require('../lib/mobile/archive-clean.js');
+  const { setWorkspaceScopeResolver } = require('../lib/mobile/sessions.js');
+  const previous = process.env.DSH_HOME;
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-single-'));
+  process.env.DSH_HOME = home;
+  t.after(() => {
+    setWorkspaceScopeResolver(null);
+    if (previous === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previous;
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+  setWorkspaceScopeResolver(() => ['/project']);
+  const log = writeSession(home, 'chosen');
+  const envelope = value => ({ result: { ok: true, value } });
+  const archived = ['chosen', 'other', 'busy', 'hidden', 'restored'];
+  let reads = 0;
+  const ctx = { state: {}, apiProxy: {
+    sessions: { list: async () => envelope({ items: [...archived, 'active'].map(sessionId => ({
+      sessionId, running: sessionId === 'busy', cwd: sessionId === 'hidden' ? '/secret' : '/project',
+    })) }) },
+    workspace: {
+      list: async () => envelope({ archivedSessionIds: ++reads === 1 ? archived : archived.filter(id => id !== 'restored') }),
+      archiveSession: async () => assert.fail(),
+    },
+  } };
+  async function send(body) {
+    const req = makeReq(body);
+    req.headers = {};
+    const res = makeRes();
+    await handleDeleteSession(ctx, req, res);
+    return res;
+  }
+  for (const body of [{confirm:true}, {sessionId:'chosen'}, {sessionId:' ',confirm:true},
+    {sessionId:'chosen',confirm:true,sessionIds:archived}]) assert.equal((await send(body)).status, 400);
+  for (const sessionId of ['restored', 'active', 'busy', 'hidden', 'missing'])
+    assert.equal((await send({ sessionId, confirm:true })).status, 409);
+  assert.deepEqual(readPendingArchivedClearIds(), []);
+  const request = { sessionId:'chosen', confirm:true, requestId:'same' };
+  const result = await send(request);
+  assert.deepEqual(result.body, { ok:true, sessionId:'chosen', queued:true });
+  assert.deepEqual((await send(request)).body, result.body);
+  assert.deepEqual(readPendingArchivedClearIds(), ['chosen']);
+  assert.equal(fs.existsSync(log), true);
+  assert.deepEqual([...deletedSessionIdsOf(ctx)], ['chosen']);
+});

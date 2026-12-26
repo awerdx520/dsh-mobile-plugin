@@ -5,7 +5,7 @@
  * 会话清理的两半：agent 工具 `session_cleanup` 的删除分支只排队、不碰宿主归档集合；
  * 队里的日志与归档集合里那些日志已经没了的老 id 都只在宿主启动时处理一次。
  *
- * 移动端那条路由（/workspace/clear-archived）另有 test/archive-clean.test.cjs，两边共用
+ * 移动端那条路由（/workspace/delete-session）另有 test/archive-clean.test.cjs，两边共用
  * lib/session-cleanup.cjs 的同一份落地代码，所以两边都得钉住同一套口径。
  */
 
