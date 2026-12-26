@@ -103,7 +103,7 @@ test('台账：相对路径收成绝对路径，最多 MAX_ROOTS 条', () => {
   assert.deepEqual(scopes.allowedOf('dev-4'), [path.resolve('work/rel')]);
 });
 
-test('台账：文件读坏 / 不存在 → 空表（不限），不让限制因为一个坏文件静默生效或失效', () => {
+test('台账：文件缺失兼容旧设备，损坏时拒绝访问和覆盖，修复后可恢复', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ws-scope-'));
   const file = path.join(dir, 'scopes.json');
 
@@ -112,11 +112,15 @@ test('台账：文件读坏 / 不存在 → 空表（不限），不让限制因
 
   fs.writeFileSync(file, '{ this is not json');
   const broken = createWorkspaceScopes({ file: () => file });
-  assert.equal(broken.allowedOf('dev-5'), null, '读坏按没有条目处理');
+  assert.deepEqual(broken.allowedOf('dev-5'), []);
+  assert.equal(broken.setAllowed('dev-5', null), false);
+  assert.equal(fs.readFileSync(file, 'utf8'), '{ this is not json');
 
-  // 条目值不是数组也当没设过（结构被手改坏的那种）。
+
   fs.writeFileSync(file, JSON.stringify({ scopes: { 'dev-6': 'oops' } }));
   const wrong = createWorkspaceScopes({ file: () => file });
+  assert.deepEqual(wrong.allowedOf('dev-6'), []);
+  fs.writeFileSync(file, JSON.stringify({ scopes: {} }));
   assert.equal(wrong.allowedOf('dev-6'), null);
 });
 

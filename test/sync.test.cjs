@@ -379,3 +379,14 @@ test('换机券要求确认设备没有工作区限制，空范围也不能转�
     if (scope === null) assert.equal(res.body.scopeChecked, true);
   }
 });
+
+test('换机签发重新确认磁盘范围，台账损坏时拒签', async () => {
+  const file = tmpFile('scopes.json');
+  const workspaceScopes = require('../lib/mobile/workspace-scope.js').createWorkspaceScopes({ file: () => file });
+  assert.equal(workspaceScopes.allowedOf('phone'), null);
+  fs.writeFileSync(file, '{');
+  const sync = createSyncHandlers({ state: STATE, workspaceScopes, ticketStore: { mint: () => assert.fail('不应签发') } });
+  const res = fakeRes();
+  await sync.handleMintTickets(null, fakeReq({}, { record: { deviceId: 'phone' } }), res);
+  assert.equal(res.status, 403);
+});
