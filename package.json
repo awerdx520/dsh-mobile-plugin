@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.171",
+  "version": "0.5.172",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,23 +117,22 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.171",
+    "version": "0.5.172",
     "kinds": [
-      "feature",
-      "fix"
+      "feature"
     ],
     "notes": {
-      "zh-Hans": "- 手机可单条确认永久删除已归档会话，电脑端下次启动时清理。移除手机端清空全部归档的接口，修复按 ID 删除时可能跳过归档检查的问题。",
-      "zh-Hant": "- 手機可逐筆確認永久刪除已封存的工作階段，電腦端下次啟動時清理。移除手機端清空全部封存的介面，修正依 ID 刪除時可能略過封存檢查的問題。",
-      "en": "- Mobile users can confirm permanent deletion of one archived session at a time. Cleanup runs at the next host startup. Removed the mobile bulk cleanup endpoint and fixed archive checks for explicit session IDs.",
-      "ja": "- スマホでアーカイブ済みのセッションを個別に削除予約でき、次回ホスト起動時に完全に削除されます。一括削除 API を廃止し、ID 指定時のアーカイブ確認漏れを修正しました。",
-      "ko": "- 모바일에서 보관된 세션을 하나씩 영구 삭제하도록 예약하면 다음 호스트 시작 시 삭제됩니다. 모바일 일괄 삭제 API를 제거하고 ID 지정 시 보관 여부 확인이 누락되는 문제를 수정했습니다.",
-      "de": "- Archivierte Sitzungen können mobil einzeln zur endgültigen Löschung beim nächsten Hoststart vorgemerkt werden. Die mobile Sammellöschung entfällt. Auch bei Angabe einer ID wird der Archivstatus geprüft.",
-      "es": "- Desde el móvil se puede confirmar el borrado de una sesión archivada al próximo inicio del servidor. Se retiró la API móvil de borrado masivo y se corrigió la comprobación del archivo por ID.",
-      "fr": "- Sur mobile, la suppression définitive d’une session archivée prend effet au prochain démarrage de l’hôte. La suppression en masse a été retirée de l’API mobile et le contrôle de l’archivage par identifiant a été corrigé.",
-      "pt": "- No celular, confirme a exclusão de uma sessão arquivada na próxima inicialização do host. Removemos a API móvel de exclusão em massa e corrigimos a verificação do arquivamento por ID.",
-      "ru": "- На телефоне можно подтвердить удаление отдельного архивного сеанса при следующем запуске хоста. Удалён мобильный API массовой очистки и исправлена проверка архивации по ID.",
-      "tr": "- Mobilde arşivlenmiş oturumlar tek tek silinmek üzere işaretlenebilir. Silme işlemi sunucu tekrar başladığında gerçekleşir. Mobil toplu silme API’si kaldırıldı ve kimlikle seçimde arşiv denetimi düzeltildi."
+      "zh-Hans": "- 已授权管理的手机可检查并重启本机 DSH，需在同一实例启用 dsh-toolkit。支持核对重启结果。",
+      "zh-Hant": "- 具管理權限的手機可檢查並重新啟動本機 DSH，需在同一實例啟用 dsh-toolkit。支援核對重新啟動結果。",
+      "en": "- Paired phones with management permission can check, restart and verify DSH through dsh-toolkit on the same instance.",
+      "ja": "- 管理権限を持つスマートフォンから、同じインスタンスの dsh-toolkit を通じて DSH の状態確認、再起動、結果確認ができます。",
+      "ko": "- 관리 권한이 있는 휴대폰으로 같은 인스턴스의 dsh-toolkit을 통해 DSH 상태를 확인하고 다시 시작한 뒤 결과를 확인할 수 있습니다.",
+      "de": "- Gekoppelte Smartphones mit Verwaltungsrechten können DSH über dsh-toolkit auf derselben Instanz prüfen, neu starten und das Ergebnis bestätigen.",
+      "es": "- Los móviles con permiso de administración pueden consultar el estado de DSH, reiniciarlo y verificar el resultado mediante dsh-toolkit en la misma instancia.",
+      "fr": "- Les téléphones autorisés à gérer DSH peuvent vérifier son état, le redémarrer et contrôler le résultat via dsh-toolkit sur la même instance.",
+      "pt": "- Celulares com permissão de gerenciamento podem verificar o estado do DSH, reiniciá-lo e confirmar o resultado com o dsh-toolkit na mesma instância.",
+      "ru": "- Телефоны с правами управления могут проверять состояние DSH, перезапускать его и проверять результат через dsh-toolkit в том же экземпляре.",
+      "tr": "- Yönetim izni olan telefonlar aynı örnekteki dsh-toolkit üzerinden DSH durumunu kontrol edebilir, DSH’yi yeniden başlatabilir ve sonucu doğrulayabilir."
     }
   }
 }
