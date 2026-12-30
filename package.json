@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.172",
+  "version": "0.5.173",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,22 +117,22 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.172",
+    "version": "0.5.173",
     "kinds": [
-      "feature"
+      "fix"
     ],
     "notes": {
-      "zh-Hans": "- 已授权管理的手机可检查并重启本机 DSH，需在同一实例启用 dsh-toolkit。支持核对重启结果。",
-      "zh-Hant": "- 具管理權限的手機可檢查並重新啟動本機 DSH，需在同一實例啟用 dsh-toolkit。支援核對重新啟動結果。",
-      "en": "- Paired phones with management permission can check, restart and verify DSH through dsh-toolkit on the same instance.",
-      "ja": "- 管理権限を持つスマートフォンから、同じインスタンスの dsh-toolkit を通じて DSH の状態確認、再起動、結果確認ができます。",
-      "ko": "- 관리 권한이 있는 휴대폰으로 같은 인스턴스의 dsh-toolkit을 통해 DSH 상태를 확인하고 다시 시작한 뒤 결과를 확인할 수 있습니다.",
-      "de": "- Gekoppelte Smartphones mit Verwaltungsrechten können DSH über dsh-toolkit auf derselben Instanz prüfen, neu starten und das Ergebnis bestätigen.",
-      "es": "- Los móviles con permiso de administración pueden consultar el estado de DSH, reiniciarlo y verificar el resultado mediante dsh-toolkit en la misma instancia.",
-      "fr": "- Les téléphones autorisés à gérer DSH peuvent vérifier son état, le redémarrer et contrôler le résultat via dsh-toolkit sur la même instance.",
-      "pt": "- Celulares com permissão de gerenciamento podem verificar o estado do DSH, reiniciá-lo e confirmar o resultado com o dsh-toolkit na mesma instância.",
-      "ru": "- Телефоны с правами управления могут проверять состояние DSH, перезапускать его и проверять результат через dsh-toolkit в том же экземпляре.",
-      "tr": "- Yönetim izni olan telefonlar aynı örnekteki dsh-toolkit üzerinden DSH durumunu kontrol edebilir, DSH’yi yeniden başlatabilir ve sonucu doğrulayabilir."
+      "zh-Hans": "- 打开远程电脑时，桌面窗口启动卡住会自动改用浏览器。插件脚本支持压缩传输，修复了连接空闲后页面加载卡住的问题。",
+      "zh-Hant": "- 開啟遠端電腦時，若桌面視窗啟動卡住，會自動改用瀏覽器。外掛程式腳本支援壓縮傳輸，並修正了連線閒置後頁面載入卡住的問題。",
+      "en": "- Remote computers now open in the browser if the desktop window stalls on startup. Plugin scripts can be sent in compressed form, and pages no longer hang when an idle connection closes.",
+      "ja": "- リモートコンピューターのデスクトップウィンドウが起動中に応答しなくなると、ブラウザーに自動で切り替わります。プラグインスクリプトの圧縮転送に対応し、アイドル接続が切れた後にページの読み込みが止まる問題を修正しました。",
+      "ko": "- 원격 컴퓨터의 데스크톱 창이 시작 중 멈추면 자동으로 브라우저에서 열립니다. 플러그인 스크립트 압축 전송을 지원하며, 유휴 연결이 끊긴 후 페이지 로딩이 멈추는 문제를 수정했습니다.",
+      "de": "- Wenn das Desktopfenster beim Start hängen bleibt, öffnet sich der Remotecomputer automatisch im Browser. Plugin-Skripte können komprimiert übertragen werden. Nach dem Schließen einer inaktiven Verbindung bleibt der Seitenaufbau nicht mehr hängen.",
+      "es": "- Si la ventana de escritorio se bloquea al iniciar, el equipo remoto se abre automáticamente en el navegador. Los scripts de los complementos se pueden enviar comprimidos. Se corrigió un bloqueo al cargar páginas tras cerrarse una conexión inactiva.",
+      "fr": "- Si la fenêtre de bureau se bloque au démarrage, l’ordinateur distant s’ouvre automatiquement dans le navigateur. Les scripts des extensions peuvent être transmis sous forme compressée. Le chargement des pages ne se bloque plus après la fermeture d’une connexion inactive.",
+      "pt": "- Se a janela do aplicativo travar ao iniciar, o computador remoto será aberto automaticamente no navegador. Os scripts dos plugins podem ser enviados compactados. Corrigimos o travamento ao carregar páginas após o encerramento de uma conexão ociosa.",
+      "ru": "- Если окно приложения зависает при запуске, удалённый компьютер автоматически открывается в браузере. Скрипты плагинов можно передавать в сжатом виде. Исправлено зависание загрузки страниц после закрытия неактивного соединения.",
+      "tr": "- Masaüstü penceresi açılışta takılırsa uzak bilgisayar otomatik olarak tarayıcıda açılır. Eklenti betikleri sıkıştırılarak aktarılabilir. Boştaki bağlantı kapandıktan sonra sayfa yüklemesinin takılması düzeltildi."
     }
   }
 }
