@@ -148,6 +148,7 @@ function shellRoutes(launch, watchCalls) {
   const controller = {
     list: async () => [],
     open: async () => ({ url: 'http://127.0.0.1:4321/', expiresAt: 5000 }),
+    onShellOpen: () => {},
     watchWindow: () => { watchCalls.count += 1; },
   };
   const host = { mintInvite: async () => ({}), revoke() {} };
@@ -503,8 +504,34 @@ test('壳收到 error 事件时按没打开处理，回 shellOpened:false 且不
   assert.equal(watchCalls.count, 0);
 });
 
+test('桌面壳进程存活却没访问本次入口时，结束卡住的进程并允许浏览器打开', { timeout: 6000 }, async (t) => {
+  const { createRemoteController } = require('../lib/remote/controller.cjs');
+  const transport = { pairComputer: async () => ({ id: 'A', instanceId: 'A', routes: [] }) };
+  const controller = createRemoteController({ store: memoryStore(), transport, name: '本机' });
+  t.after(() => controller.close());
+  await controller.add('invite');
+  const child = new EventEmitter();
+  child.pid = 4242;
+  child.exitCode = null;
+  let stopped = false;
+  child.kill = () => { stopped = true; child.emit('exit', null, 'SIGTERM'); };
+  let invalid;
+  const routes = createRemoteRoutes({ controller, launch({ url }) {
+    const other = new URL(url);
+    other.searchParams.set('ticket', 'invalid');
+    invalid = request(other);
+    return child;
+  } });
+  const result = await invokeOpenShell(routes);
+  assert.equal((await invalid).status, 403);
+  assert.equal(result.body.shellOpened, false);
+  assert.equal(stopped, true);
+  assert.equal(child.listenerCount('exit'), 0);
+  assert.equal((await request((await controller.open('A')).url)).status, 303);
+});
+
 test('端到端：宽限后已回 shellOpened:true，之后才崩仍经清单一次带给面板', async (t) => {
-  const { createRemoteController } = injectControllerDeps(t);
+  const { createRemoteController } = require('../lib/remote/controller.cjs');
   const transport = { pairComputer: async () => ({ id: 'A', instanceId: 'A', name: '电脑A', routes: [] }) };
   const controller = createRemoteController({ store: memoryStore(), transport, name: '本机' });
   t.after(() => controller.close());
@@ -513,10 +540,15 @@ test('端到端：宽限后已回 shellOpened:true，之后才崩仍经清单一
   child.pid = 4242; child.exitCode = null; child.signalCode = null; child.unref = () => {};
   const host = { mintInvite: async () => ({}), revoke() {} };
   const credentials = { listRemoteComputers: () => [], revokeDevice: () => 1 };
-  const routes = createRemoteRoutes({ controller, host, credentials, instanceId: 'A', now: () => 100, launch: () => child });
+  let entry;
+  const routes = createRemoteRoutes({ controller, host, credentials, instanceId: 'A', now: () => 100, launch({ url }) {
+    entry = request(url);
+    return child;
+  } });
 
   const opened = await invokeOpenShell(routes);
-  assert.equal(opened.body.shellOpened, true, '熬过宽限先回 true，响应此刻已经发出');
+  assert.equal((await entry).status, 303);
+  assert.equal(opened.body.shellOpened, true, '访问了入口且熬过宽限才回 true');
 
   child.emit('exit', 0xC0000409, null);
   const req = new EventEmitter();
@@ -532,6 +564,19 @@ test('端到端：宽限后已回 shellOpened:true，之后才崩仍经清单一
 });
 
 // ——— local.cjs ———
+
+test('普通浏览器不确认桌面启动，多次启动只确认访问入口的那一次', async (t) => {
+  const local = createLocalGateway({ connect: async () => { throw new Error('本机入口不应连接远端'); } });
+  t.after(() => local.close());
+  const first = await local.start();
+  const confirmed = [];
+  local.onShellOpen('one', () => confirmed.push('one'));
+  local.onShellOpen('two', () => confirmed.push('two'));
+  assert.equal((await request(first.url + '&launchId=one')).status, 303);
+  assert.deepEqual(confirmed, []);
+  assert.equal((await request(local.openLink().url + '&shell=1&launchId=two')).status, 303);
+  assert.deepEqual(confirmed, ['two']);
+});
 
 test('openLink 保留未消费的 ticket，消费或过期后才换新', async (t) => {
   let clock = 1000;

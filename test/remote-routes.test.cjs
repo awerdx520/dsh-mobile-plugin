@@ -32,10 +32,18 @@ function setup() {
   const controller = { list: async () => [], open: async id => { calls.push(id); return { url: 'http://127.0.0.1:4321/', expiresAt: 5000 }; },
     diagnose: async id => { calls.push('diagnose:' + id); return [{ channel: 'lan', url: 'http://192.168.1.2:18787', ok: true, latencyMs: 5, errorCode: null }]; },
     setMode: async (id, mode) => { calls.push('mode:' + id + ':' + mode); if (!selectable.includes(mode)) throw Object.assign(new Error('这条线路当前不可用'), { code: 'bad-mode' }); },
+    onShellOpen: (id, launchId, notify) => {
+      assert.equal(new URL(launches.at(-1).url).searchParams.get('launchId'), launchId);
+      queueMicrotask(notify);
+    },
     watchWindow: () => {} };
   const host = { mintInvite: async () => ({ invite: 'invite', expiresAt: 1000 }), revoke: id => calls.push('closed:' + id) };
   const credentials = { listRemoteComputers: () => records.filter(row => row.remoteWeb).map(row => ({ deviceId: row.deviceId, name: row.name, platform: '', lastSeenAt: 0, createdAt: row.createdAt })), revokeDevice: (instance, id) => { calls.push(instance + ':' + id); return 1; } };
-  return { routes: createRemoteRoutes({ controller, host, credentials, instanceId: 'A', now: () => 100, launch: args => launches.push(args) }), calls, launches };
+  const launch = args => {
+    launches.push(args);
+    return Object.assign(new EventEmitter(), { pid: 4242, exitCode: null });
+  };
+  return { routes: createRemoteRoutes({ controller, host, credentials, instanceId: 'A', now: () => 100, launch }), calls, launches };
 }
 test('同源本机可查看来访电脑，结果不包含手机或凭据，能按设备撤销', async () => {
   const { routes, calls } = setup();
@@ -81,15 +89,29 @@ test('桌面壳入口带专属标记，普通浏览器入口不变，回包仍�
 
 test('桌面壳进程起手就退出时回 shellOpened:false，让前端退回浏览器', async () => {
   const child = new EventEmitter();
+  child.pid = 4242;
   child.exitCode = null;
-  setTimeout(() => { child.exitCode = 1; child.emit('exit', 1); }, 5);
-  const controller = { list: async () => [], open: async () => ({ url: 'http://127.0.0.1:4321/', expiresAt: 5000 }), diagnose: async () => [], watchWindow: () => { throw new Error('不该记窗口'); } };
+  let unsubscribed = false;
+  const controller = {
+    list: async () => [],
+    open: async () => ({ url: 'http://127.0.0.1:4321/', expiresAt: 5000 }),
+    onShellOpen(id, launchId, notify) {
+      queueMicrotask(() => {
+        notify();
+        child.exitCode = 1;
+        child.emit('exit', 1);
+      });
+      return () => { unsubscribed = true; };
+    },
+    watchWindow: () => { throw new Error('不该记窗口'); },
+  };
   const host = { mintInvite: async () => ({}), revoke: () => {} };
   const credentials = { listRemoteComputers: () => [], revokeDevice: () => 1 };
   const routes = createRemoteRoutes({ controller, host, credentials, instanceId: 'A', now: () => 100, launch: () => child });
   const response = await invoke(routes, '/open-shell', { body: { id: 'A' } });
   assert.equal(response.status, 200);
   assert.equal(response.body.shellOpened, false);
+  assert.equal(unsubscribed, true);
 });
 
 test('GET不能触发续期，表单不能触发打开，错误不反射凭据', async () => {

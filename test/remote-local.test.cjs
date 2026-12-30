@@ -7,11 +7,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
+const { gzipSync } = require('node:zlib');
 const { once } = require('node:events');
 const { Duplex } = require('node:stream');
 const { WebSocket, WebSocketServer } = require('ws');
 const { createLocalGateway, LEASE_MS, OPEN_MS } = require('../lib/remote/local.cjs');
 const { preferredPortOf } = require('../lib/remote/local-port.cjs');
+
+const COMBO = '/plugins/??@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js&rev=123456abcdef';
+const SCRIPT = '/* plugin */\n'.repeat(8192);
 
 function request(url, { method = 'GET', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
@@ -64,6 +68,12 @@ async function fixture(t) {
     if (url.pathname === '/assets/app.js') {
       res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' });
       res.end('console.log(1)'); return;
+    }
+    if (req.url === COMBO) {
+      const gzip = req.headers['accept-encoding'] === 'gzip';
+      res.writeHead(200, { 'content-type': 'text/javascript', vary: 'Accept-Encoding',
+        ...(gzip ? { 'content-encoding': 'gzip' } : {}) });
+      res.end(gzip ? gzipSync(SCRIPT) : SCRIPT); return;
     }
     if (url.pathname === '/redirect') {
       res.writeHead(303, { location: `http://127.0.0.1:${server.address().port}/?token=${token}` }); res.end(); return;
@@ -278,7 +288,7 @@ test('网变只断已有流，保留入口会话和期限供新WS重连', async 
 test('主文档流式注入只读租期脚本，续期状态实时且不增加远程请求', async (t) => {
   const f = await fixture(t);
   const g = await f.gateway();
-  const html = await request(`${g.origin}/html`, { headers: headers(g, { accept: 'text/html', 'sec-fetch-dest': 'document' }) });
+  const html = await request(`${g.origin}/html`, { headers: headers(g, { ...NAV, 'accept-encoding': 'gzip' }) });
   assert.equal(html.headers['content-length'], undefined);
   assert.equal(html.headers['x-frame-options'], 'SAMEORIGIN');
   assert.match(html.body, /<head><script src="\/__dsh_remote_notice.js" defer><\/script><title>/);
@@ -321,6 +331,39 @@ test('同一页面多个顺序请求复用同一条加密流，不重复握手',
   }
   assert.equal(f.state.dials, dials, '顺序请求应复用同一加密流，不再逐个握手');
   assert.equal(f.state.auth, 1, '同一会话只认证一次');
+});
+
+test('插件合并脚本保留双问号和浏览器的压缩协商，响应解压后完整', async (t) => {
+  const f = await fixture(t);
+  const g = await f.gateway();
+  for (const encoding of ['gzip', 'identity']) {
+    const res = await fetch(g.origin + COMBO, { headers: headers(g, {
+      'sec-fetch-dest': 'script', 'accept-encoding': encoding,
+    }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-encoding'), encoding === 'gzip' ? 'gzip' : null);
+    assert.equal(res.headers.get('vary'), 'Accept-Encoding');
+    assert.equal((await res.text()) === SCRIPT, true);
+  }
+});
+
+test('远端结束空闲流的读取方向后，后续脚本换流且不重复认证', { timeout: 3000 }, async (t) => {
+  const f = await fixture(t);
+  let first;
+  const g = await f.gateway({ connect: async () => {
+    const result = await f.connect();
+    first ??= result.stream;
+    return result;
+  } });
+  assert.equal((await request(g.origin + '/', { headers: headers(g) })).status, 200);
+  // secureStream 收到对端的结束帧时只 push(null)，写端仍能接收数据。
+  const ended = once(first, 'end');
+  first.push(null);
+  await ended;
+  const script = await request(g.origin + COMBO, { headers: headers(g) });
+  assert.equal(script.status, 200);
+  assert.equal(f.state.dials, 2);
+  assert.equal(f.state.auth, 1);
 });
 
 test('只有桌面壳会话拿到 Mac 排版脚本，壳标记与本机凭据都不外送', async (t) => {
