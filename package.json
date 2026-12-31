@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile-plugin-thomas",
-  "version": "0.5.173",
+  "version": "0.5.174",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",
@@ -117,22 +117,23 @@
     "yaml": "2.9.1"
   },
   "dshMobileReleaseNotes": {
-    "version": "0.5.173",
+    "version": "0.5.174",
     "kinds": [
+      "feature",
       "fix"
     ],
     "notes": {
-      "zh-Hans": "- 打开远程电脑时，桌面窗口启动卡住会自动改用浏览器。插件脚本支持压缩传输，修复了连接空闲后页面加载卡住的问题。",
-      "zh-Hant": "- 開啟遠端電腦時，若桌面視窗啟動卡住，會自動改用瀏覽器。外掛程式腳本支援壓縮傳輸，並修正了連線閒置後頁面載入卡住的問題。",
-      "en": "- Remote computers now open in the browser if the desktop window stalls on startup. Plugin scripts can be sent in compressed form, and pages no longer hang when an idle connection closes.",
-      "ja": "- リモートコンピューターのデスクトップウィンドウが起動中に応答しなくなると、ブラウザーに自動で切り替わります。プラグインスクリプトの圧縮転送に対応し、アイドル接続が切れた後にページの読み込みが止まる問題を修正しました。",
-      "ko": "- 원격 컴퓨터의 데스크톱 창이 시작 중 멈추면 자동으로 브라우저에서 열립니다. 플러그인 스크립트 압축 전송을 지원하며, 유휴 연결이 끊긴 후 페이지 로딩이 멈추는 문제를 수정했습니다.",
-      "de": "- Wenn das Desktopfenster beim Start hängen bleibt, öffnet sich der Remotecomputer automatisch im Browser. Plugin-Skripte können komprimiert übertragen werden. Nach dem Schließen einer inaktiven Verbindung bleibt der Seitenaufbau nicht mehr hängen.",
-      "es": "- Si la ventana de escritorio se bloquea al iniciar, el equipo remoto se abre automáticamente en el navegador. Los scripts de los complementos se pueden enviar comprimidos. Se corrigió un bloqueo al cargar páginas tras cerrarse una conexión inactiva.",
-      "fr": "- Si la fenêtre de bureau se bloque au démarrage, l’ordinateur distant s’ouvre automatiquement dans le navigateur. Les scripts des extensions peuvent être transmis sous forme compressée. Le chargement des pages ne se bloque plus après la fermeture d’une connexion inactive.",
-      "pt": "- Se a janela do aplicativo travar ao iniciar, o computador remoto será aberto automaticamente no navegador. Os scripts dos plugins podem ser enviados compactados. Corrigimos o travamento ao carregar páginas após o encerramento de uma conexão ociosa.",
-      "ru": "- Если окно приложения зависает при запуске, удалённый компьютер автоматически открывается в браузере. Скрипты плагинов можно передавать в сжатом виде. Исправлено зависание загрузки страниц после закрытия неактивного соединения.",
-      "tr": "- Masaüstü penceresi açılışta takılırsa uzak bilgisayar otomatik olarak tarayıcıda açılır. Eklenti betikleri sıkıştırılarak aktarılabilir. Boştaki bağlantı kapandıktan sonra sayfa yüklemesinin takılması düzeltildi."
+      "zh-Hans": "- 配合新版手机客户端，可在任务长时间无进展或多个会话改动同一文件时收到提醒，还能查看离开简报和每轮执行报告。\n- 修复了短任务偶尔漏报的问题。插件重启后仍保留最近五轮未读的失败记录。",
+      "zh-Hant": "- 搭配新版手機應用程式，當任務長時間沒有進展或多個工作階段修改同一檔案時，可收到提醒。也能查看離開期間的摘要與每輪執行報告。\n- 修正了短時間內完成的任務偶爾漏發通知的問題。外掛程式重新啟動後仍會保留最近五輪未讀的失敗紀錄。",
+      "en": "- With the updated mobile app, get alerts when tasks stall or multiple sessions edit the same file. See what happened while you were away and review a report for each turn.\n- Fixed missing notifications for short tasks. The plugin now keeps the five most recent unread failures across restarts.",
+      "ja": "- 新しいモバイルアプリでは、タスクの進捗が長時間ない場合や複数のセッションが同じファイルを変更した場合に通知を受け取れます。離席中の概要やターンごとの実行レポートも確認できます。\n- 短時間で終わるタスクの通知が届かないことがある問題を修正しました。プラグインを再起動しても、未読の失敗記録が直近5件まで残ります。",
+      "ko": "- 최신 모바일 앱에서 작업이 오랫동안 진행되지 않거나 여러 세션이 같은 파일을 수정하면 알림을 받을 수 있습니다. 자리를 비운 동안의 요약과 각 턴의 실행 보고서도 확인할 수 있습니다.\n- 짧은 작업의 알림이 간혹 누락되던 문제를 수정했습니다. 플러그인을 다시 시작해도 읽지 않은 최근 실패 기록이 최대 5건까지 유지됩니다.",
+      "de": "- Die aktualisierte App kann Sie warnen, wenn Aufgaben ins Stocken geraten oder mehrere Sitzungen dieselbe Datei ändern. Sie können nachlesen, was während Ihrer Abwesenheit passiert ist, und für jede Runde einen Ausführungsbericht abrufen.\n- Bei kurzen Aufgaben blieben Benachrichtigungen gelegentlich aus. Das ist behoben. Die fünf neuesten ungelesenen Fehlermeldungen bleiben nach einem Neustart des Plugins erhalten.",
+      "es": "- Con la aplicación móvil actualizada, recibe avisos si una tarea se estanca o varias sesiones modifican el mismo archivo. Consulta un resumen de lo ocurrido en tu ausencia y el informe de ejecución de cada turno.\n- Se corrigió la pérdida ocasional de avisos de tareas breves. Al reiniciar el complemento se conservan los cinco fallos sin leer más recientes.",
+      "fr": "- Avec la nouvelle version de l’application mobile, recevez une alerte si une tâche ne progresse plus ou si plusieurs sessions modifient le même fichier. Consultez le résumé de votre absence et le rapport d’exécution de chaque tour.\n- Les notifications de tâches courtes arrivent désormais même si la tâche se termine très vite. Les cinq derniers échecs non lus sont conservés au redémarrage du module.",
+      "pt": "- Com o aplicativo móvel atualizado, receba alertas quando uma tarefa deixar de avançar ou várias sessões alterarem o mesmo arquivo. Veja um resumo do que aconteceu na sua ausência e o relatório de execução de cada rodada.\n- Corrigimos a perda ocasional de notificações de tarefas curtas. As cinco falhas não lidas mais recentes são mantidas ao reiniciar o plugin.",
+      "ru": "- В обновлённом мобильном приложении можно получать уведомления, если задача долго не продвигается или несколько сеансов меняют один файл. Доступны сводка за время вашего отсутствия и отчёт о каждом ходе.\n- Исправлены пропуски уведомлений о коротких задачах. После перезапуска плагина сохраняются пять последних непрочитанных сообщений о сбоях.",
+      "tr": "- Güncel mobil uygulamada bir görev uzun süre ilerlemediğinde veya birden fazla oturum aynı dosyayı değiştirdiğinde uyarı alabilirsiniz. Siz yokken neler olduğunu özetten inceleyebilir ve her turun yürütme raporunu görebilirsiniz.\n- Kısa görevlerde bazen bildirim gelmemesi sorunu giderildi. Eklenti yeniden başlatıldığında okunmamış son beş hata kaydı korunur."
     }
   }
 }
