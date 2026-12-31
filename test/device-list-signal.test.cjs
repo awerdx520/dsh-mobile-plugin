@@ -162,6 +162,14 @@ function framesFrom(res) {
 
 const payloadsOf = (res) => framesFrom(res).map((frame) => frame && frame.payload).filter(Boolean);
 
+// 清单刷新包含异步 I/O，固定几轮 setImmediate 不能保证变更帧已经写出。
+async function waitForListFrames(res, count) {
+  const deadline = Date.now() + 2000;
+  while (payloadsOf(res).filter(p => p.type === 'device/list-changed').length < count && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}
+
 /** 把 setInterval/clearInterval 换成可手动触发的桩：推送调度器的 500ms tick 必须能手动点火。 */
 function harness() {
   const intervals = [];
@@ -214,7 +222,7 @@ test('会话清单变化经变更信号总线送到手机那条设备级 SSE 连
     await flush();
     // 清单独立推进后，启动已先广播首帧；保留它，再验证tick不会重复同一版本。
     h.tick(500);
-    await flush();
+    await waitForListFrames(res, 1);
 
     const first = payloadsOf(res).find((payload) => payload.type === 'device/list-changed');
     assert.ok(first, '会话状态变了，设备级流必须推出一条 device/list-changed，否则手机只能等兜底轮询');
@@ -233,7 +241,7 @@ test('会话清单变化经变更信号总线送到手机那条设备级 SSE 连
     ctl.emit('session/event', { sessionId: 'session-1', event: { type: 'turn/end' } });
     await flush();
     h.tick(500);
-    await flush();
+    await waitForListFrames(res, before + 1);
     const frames = payloadsOf(res).filter((payload) => payload.type === 'device/list-changed');
     assert.equal(frames.length, before + 1, '会话跑完这件事没有到达手机');
     assert.notEqual(frames[frames.length - 1].revision, first.revision, '两次广播的指纹相同，App 会把它当成同一次变更');

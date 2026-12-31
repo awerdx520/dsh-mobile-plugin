@@ -34,8 +34,10 @@ const flush = async (turns = 30) => {
   for (let i = 0; i < turns; i += 1) await new Promise((resolve) => setImmediate(resolve));
 };
 
-const waitFor = async (predicate, turns = 400) => {
-  for (let i = 0; i < turns; i += 1) {
+// 首轮清单会等异步 I/O。用单调时钟限定等待，避免重试用例模拟的 Date.now 干扰。
+const waitFor = async (predicate, timeoutMs = 2000) => {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
     if (predicate()) return true;
     await new Promise((resolve) => setImmediate(resolve));
   }
@@ -184,7 +186,8 @@ test('高优先会话镜像构建并发全局限制为2', async () => {
       updatedAt: Date.now(),
     }));
     await withPusher({ items, events: [] }, async ({ pushed }) => {
-      await waitFor(() => pushed.some(payload => Object.keys(payload.messages).length === items.length));
+      assert.ok(await waitFor(() => pushed.some(payload => Object.keys(payload.messages).length === items.length)),
+        '首批高优先会话必须全部完成推送');
       assert.equal(maxActive, 2, '全局会话构建应限制为两路并发，而不是按 highPrio 数量展开');
     });
   } finally {
@@ -300,7 +303,8 @@ test('失败的会话只按退避到期重试（冷轮转不许绕过）', async
         h.tick(500);
         // 重试那一趟是异步的（建快照 + 推送都要等），固定等几轮微任务在慢机器上会抢跑：
         // 等到「真的推出去」为止，判据仍然只看结果，不看等了几拍。
-        await waitFor(() => pushed.some(payload => payload.messages[SID] !== undefined));
+        assert.ok(await waitFor(() => pushed.some(payload => payload.messages[SID] !== undefined)),
+          '退避到期后应等到目标会话正文推送成功');
       } finally {
         Date.now = realNow;
       }

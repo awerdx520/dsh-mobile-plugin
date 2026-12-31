@@ -187,10 +187,24 @@ const rebuilds = (calls) => callsOf(calls, 'sessions.history');
 const projections = (calls) => callsOf(calls, 'sessions.projections');
 
 test('清单与工作区都没变时，500ms tick 不再重建冷会话快照', async () => {
-  await withPusher(async ({ h, calls, pushed, pusher }) => {
+  await withPusher(async ({ h, calls, pushed, sidecar }) => {
     // 第一轮：基准还是空的（lastPushedListRevision = ''），门必须开着，整轮重建并推送。
-    h.tick();
-    await flush();
+    // 首次加载涉及异步 I/O，固定次数的 setImmediate 可能在正文推送前就已耗尽。
+    const firstBody = gate();
+    sidecar.send = payload => {
+      if (Object.keys(payload.messages).length) firstBody.release();
+    };
+    let timer;
+    try {
+      h.tick();
+      await Promise.race([firstBody.pending, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('首轮冷会话正文未推送')), 2000);
+      })]);
+      await flush();
+    } finally {
+      clearTimeout(timer);
+      sidecar.send = null;
+    }
     const baseline = { rebuilds: rebuilds(calls), projections: projections(calls), pushes: pushed.length };
     assert.ok(baseline.rebuilds > 0, '第一轮就该真的去拿冷会话正文，门不该把首轮也挡掉');
     assert.ok(baseline.pushes > 0, '第一轮清单与基准不同，必须推一份镜像出去');

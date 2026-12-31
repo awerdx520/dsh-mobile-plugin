@@ -171,3 +171,17 @@ test('形状不对的上一轮事实一律丢弃，不抛错', () => {
     assert.equal(receipt.turnOf(bad), undefined, `${bad} 应当被丢弃`);
   }
 });
+
+test('同轮补齐失败账后换进程继续写入，已读剪枝并限制五轮', () => {
+  const home = makeHome();
+  const receipt = fresh(home);
+  const current = { turn: 8, endedAt: 80, status: 'completed' };
+  const failedTurns = Array.from({ length: 7 }, (_, i) => ({ turn: i + 1, endedAt: (i + 1) * 10 }));
+  receipt.recordTurn('s', current);
+  receipt.recordTurn('s', { ...current, failedTurns });
+  const again = fresh(home);
+  assert.deepEqual(again.turnOf('s').failedTurns.map(f => f.turn), [3, 4, 5, 6, 7]);
+  again.recordRead('s', 50);
+  again.recordTurn('s', { turn: 9, endedAt: 90, status: 'completed' });
+  assert.deepEqual(fresh(home).turnOf('s').failedTurns.map(f => f.turn), [6, 7]);
+});

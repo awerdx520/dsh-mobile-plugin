@@ -64,6 +64,7 @@ function makeCtx(items) {
   };
   const ctx = {
     state,
+    get: key => key === 'workspaceRegistry' ? { list: () => [] } : undefined,
     apiProxy: {
       sessions: {
         list: async () => ({ result: { ok: true, value: { items: state.items } } }),
@@ -542,4 +543,183 @@ test('按会话收窄：只回那一条，台账照旧按整份清单推进', as
   // 收窄到一条不存在的会话：回空列表而不是 404（「这条不在了」由调用方按清单判）。
   const gone = await get(ctx, `${URL_}?sessionId=not-there`);
   assert.deepEqual(gone.items, []);
+});
+
+test('断线后从同一页恢复先失败后成功，预览先命中也不漏，补过和已读都不重报', async () => {
+  const { sessionPreviewFor } = require('../lib/mobile/session-preview.js');
+  for (const mode of ['gap', 'prior', 'cached', 'known', 'partial-stream']) {
+    const id = 'backfill-' + mode;
+    const summary = session(id, { running: true });
+    const ctx = makeCtx([summary]);
+    const events = [
+      { type: 'turn/start', seq: 1, time: 1000, data: { turn: 1 } },
+      { type: 'turn/end', seq: 2, time: 1100, data: { turn: 1, reason: { kind: 'error' } } },
+    ];
+    ctx.apiProxy.sessions.history = async () => {
+      ctx.state.historyCalls++;
+      return { result: { ok: true, value: { events } } };
+    };
+    await get(ctx, URL_);
+    if (mode === 'prior') {
+      summary.running = false;
+      assert.equal((await get(ctx, URL_)).items[0].lastTurn.status, 'failed');
+      summary.running = true;
+      summary.updatedAt++;
+      await get(ctx, URL_);
+    }
+    events.push(
+      { type: 'turn/start', seq: 3, time: 1200, data: { turn: 2 } },
+      { type: 'assistant/message', seq: 4, time: 1300, data: { turn: 2, message: { role: 'assistant', content: [] } } },
+      { type: 'turn/end', seq: 5, time: 1400, data: { turn: 2, reason: { kind: 'completed' } } },
+    );
+    summary.running = false;
+    summary.updatedAt++;
+    if (mode === 'cached') await sessionPreviewFor(ctx, summary);
+    if (mode === 'known') recordLastTurn(ctx, id, { turn: 2, endedAt: 1400, status: 'completed' });
+    if (mode === 'partial-stream') {
+      const { observeCompletionEvent } = require('../lib/mobile/completion.js');
+      for (const event of events.slice(2)) observeCompletionEvent(ctx, id, event);
+    }
+    const row = (await get(ctx, URL_)).items[0];
+    assert.equal(row.lastTurn?.status, 'completed', mode);
+    assert.equal(row.lastTurnError, undefined);
+    assert.deepEqual(row.lastTurn.failedTurns?.map(f => f.turn), [1], mode);
+    const reads = ctx.state.historyCalls;
+    assert.deepEqual((await get(ctx, URL_)).items[0].lastTurn, row.lastTurn);
+    assert.equal(ctx.state.historyCalls, reads);
+    recordSessionRead(ctx, id, 1200);
+    assert.equal((await get(ctx, URL_)).items[0].lastTurn.failedTurns, undefined);
+  }
+});
+
+test('历史暂时只给出旧失败时保留待确认状态，即使列表未更新也能补到本轮结局', async () => {
+  const summary = session('stale-window', { running: true });
+  const ctx = makeCtx([summary]);
+  let events = [{ type: 'turn/end', seq: 1, time: 2000, data: { turn: 1, reason: { kind: 'error' } } }];
+  ctx.apiProxy.sessions.history = async () => ({ result: { ok: true, value: { events } } });
+  for (let i = 0; i < 2; i++) {
+    summary.running = true;
+    await get(ctx, URL_);
+    summary.running = false;
+    assert.equal((await get(ctx, URL_)).items[0].lastTurn.status, 'failed');
+  }
+  events = [
+    { type: 'assistant/message', seq: 2, time: 2500, data: { turn: 2, message: { role: 'assistant', content: [] } } },
+    { type: 'turn/end', seq: 3, time: 3000, data: { turn: 2, reason: { kind: 'completed' } } },
+  ];
+  assert.equal((await get(ctx, URL_)).items[0].lastTurn.status, 'completed');
+});
+
+test('空闲期间摘要版本变化也核对短任务，稳态只读一次，重启保留未读失败', async () => {
+  const id = 'between-polls';
+  const summary = session(id, { updatedAt: Date.now() });
+  const ctx = makeCtx([summary]);
+  const events = [];
+  let reads = 0;
+  ctx.apiProxy.sessions.history = async () => {
+    reads++;
+    return { result: { ok: true, value: { events } } };
+  };
+  const before = await get(ctx, URL_);
+  const ended = ++summary.updatedAt;
+  events.push({ type: 'turn/end', seq: 1, time: ended, data: { turn: 1, reason: { kind: 'error' } } });
+  const failed = await get(ctx, URL_ + '?rev=' + encodeURIComponent(before.revision));
+  assert.equal(failed.items?.[0].lastTurnError?.turn, 1);
+  events.push(
+    { type: 'assistant/message', seq: 2, time: ++summary.updatedAt, data: { turn: 2, message: { role: 'assistant', content: [] } } },
+    { type: 'turn/end', seq: 3, time: ++summary.updatedAt, data: { turn: 2, reason: { kind: 'completed' } } },
+  );
+  const latest = (await get(ctx, URL_)).items[0];
+  assert.equal(latest.completed, true);
+  assert.equal(latest.lastTurn.turn, 2);
+  await get(ctx, URL_);
+  assert.equal(reads, 2);
+  const restart = () => get(makeCtx([summary]), URL_);
+  assert.deepEqual((await restart()).items[0].lastTurn.failedTurns.map(f => f.turn), [1]);
+  recordSessionRead(ctx, id, ended);
+  assert.equal((await restart()).items[0].lastTurn.failedTurns, undefined);
+});
+
+test('成功结束帧缺少助手消息，保持待核对直到同一版本的完整历史可用', async () => {
+  const { observeCompletionEvent } = require('../lib/mobile/completion.js');
+  const id = 'lost-answer';
+  const summary = session(id, { running: true });
+  const ctx = makeCtx([summary]);
+  const events = [
+    { type: 'turn/start', seq: 1, time: 100, data: { turn: 1 } },
+    { type: 'turn/end', seq: 3, time: 300, data: { turn: 1, reason: { kind: 'completed' } } },
+  ];
+  ctx.apiProxy.sessions.history = async () => ({ result: { ok: true, value: { events } } });
+  await get(ctx, URL_);
+  for (const event of events) observeCompletionEvent(ctx, id, event);
+  summary.running = false;
+  assert.equal((await get(ctx, URL_)).items[0].completed, false);
+  events.splice(1, 0, { type: 'assistant/message', seq: 2, time: 200,
+    data: { turn: 1, message: { role: 'assistant', content: [] } } });
+  assert.equal((await get(ctx, URL_)).items[0].lastTurn?.status, 'completed');
+});
+
+test('空闲版本变化先读到原轮尾页时再核对一次，不能无限读取', async () => {
+  const summary = session('late-idle-tail', { running: true });
+  const ctx = makeCtx([summary]);
+  const events = [{ type: 'turn/end', seq: 1, time: 1500, data: { turn: 1, reason: { kind: 'error' } } }];
+  let reads = 0;
+  ctx.apiProxy.sessions.history = async () => {
+    reads++;
+    return { result: { ok: true, value: { events } } };
+  };
+  await get(ctx, URL_);
+  summary.running = false;
+  summary.updatedAt = 1500;
+  await get(ctx, URL_);
+  summary.updatedAt = 2000;
+  assert.equal((await get(ctx, URL_)).items[0].lastTurn.turn, 1);
+  events.push({ type: 'turn/end', seq: 2, time: 2000, data: { turn: 2, reason: { kind: 'error' } } });
+  assert.equal((await get(ctx, URL_)).items[0].lastTurn.turn, 2);
+  summary.updatedAt = 3000;
+  for (let i = 0; i < 5; i++) await get(ctx, URL_);
+  assert.equal(reads, 5);
+});
+
+test('只改空闲摘要时不把进程启动前的历史当成新提醒', async () => {
+  const summary = session('metadata-only', { updatedAt: Date.now() });
+  const ctx = makeCtx([summary]);
+  await get(ctx, URL_);
+  summary.updatedAt++;
+  const item = (await get(ctx, URL_)).items[0];
+  assert.equal(item.completed, false);
+  assert.equal(item.lastTurn, undefined);
+});
+
+test('大量空闲摘要连续变化时按批核对，更新较慢的条目仍会轮到', async () => {
+  const items = Array.from({ length: 25 }, (_, i) => session('burst-' + i, { updatedAt: Date.now() }));
+  const ctx = makeCtx(items);
+  const ids = new Set();
+  ctx.apiProxy.sessions.history = async ({ payload }) => {
+    ids.add(payload.sessionId);
+    return { result: { ok: true, value: { events: [] } } };
+  };
+  await get(ctx, URL_);
+  for (const item of items) item.updatedAt++;
+  await get(ctx, URL_);
+  assert.equal(ids.size, 16);
+  for (const item of items.slice(0, 16)) item.updatedAt++;
+  await get(ctx, URL_);
+  assert.equal(ids.size, items.length);
+});
+
+test('缺失的最终消息迟到时可直接补全，历史读取失败不再阻塞结算', async () => {
+  const { observeCompletionEvent } = require('../lib/mobile/completion.js');
+  const id = 'late-stream';
+  const summary = session(id, { running: true });
+  const ctx = makeCtx([summary]);
+  ctx.state.historyFails = true;
+  await get(ctx, URL_);
+  for (const event of [
+    { type: 'turn/start', seq: 1, time: 100, data: { turn: 1 } },
+    { type: 'turn/end', seq: 3, time: 300, data: { turn: 1, reason: { kind: 'completed' } } },
+    { type: 'assistant/message', seq: 2, time: 200, data: { turn: 1, message: { role: 'assistant', content: [] } } },
+  ]) observeCompletionEvent(ctx, id, event);
+  summary.running = false;
+  assert.equal((await get(ctx, URL_)).items[0].lastTurn?.status, 'completed');
 });

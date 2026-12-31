@@ -31,7 +31,7 @@ test.after(() => fs.rmSync(home, { recursive: true, force: true }));
 
 const SID = 'session-last-turn';
 
-function makeCtx() {
+function makeCtx(sessionId = SID) {
   const current = { events: [], running: false, updatedAt: 0 };
   const ctx = {
     apiProxy: {
@@ -41,7 +41,7 @@ function makeCtx() {
             ok: true,
             value: {
               items: [{
-                sessionId: SID, title: '会话', cwd: '/w', updatedAt: current.updatedAt,
+                sessionId, title: '会话', cwd: '/w', updatedAt: current.updatedAt,
                 running: current.running, blank: false,
               }],
             },
@@ -249,4 +249,32 @@ test('折出一轮事实时同时落盘，换一个新 ctx（等于宿主重启�
   assert.equal(restored?.status, 'completed');
   assert.equal(restored?.endedAt, 9_000);
   assert.equal(readReceipt.turnOf(sessionId).turn, 5, '台账里也要有这一笔');
+});
+
+test('另一台设备看过运行态，预览已命中仍能结算自己的完成提醒', async () => {
+  const sessionId = 'shared-preview';
+  const ctx = makeCtx(sessionId);
+  const { updateCompletionStates } = require('../lib/mobile/completion.js');
+  updateCompletionStates(ctx, [{ sessionId, running: true }], 'phone-b');
+  Object.assign(ctx.current, { events: SUCCEEDED, running: false, updatedAt: 11 });
+  await buildSessionsResponse(ctx, 'phone-a');
+  const other = (await buildSessionsResponse(ctx, 'phone-b')).body.items.find(i => i.sessionId === sessionId);
+  assert.equal(other.lastTurn.status, 'completed');
+  assert.equal(other.completed, true);
+});
+
+test('旧版本遗留的未完成记录可由同轮完整成功历史纠正，保留已读且不覆盖失败', async () => {
+  const sessionId = 'old-incomplete';
+  const ctx = makeCtx(sessionId);
+  recordLastTurn(ctx, sessionId, { turn: 7, endedAt: 12, status: 'incomplete' });
+  recordSessionRead(ctx, sessionId, 13);
+  ctx.current.events = SUCCEEDED;
+  const row = (await buildSessionsResponse(ctx, 'legacy')).body.items[0];
+  assert.equal(row.lastTurn.status, 'completed');
+  assert.equal(row.lastTurn.readAt, 13);
+  assert.equal(readReceipt.turnOf(sessionId).status, 'completed');
+  const other = makeCtx('true-failure');
+  recordLastTurn(other, 'true-failure', { turn: 7, endedAt: 12, status: 'failed' });
+  other.current.events = SUCCEEDED;
+  assert.equal((await buildSessionsResponse(other, 'legacy')).body.items[0].lastTurn.status, 'failed');
 });

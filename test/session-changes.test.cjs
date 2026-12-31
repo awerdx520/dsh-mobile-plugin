@@ -57,3 +57,54 @@ test('向前翻页定位轮首且游标停滞明确标不完整', async () => {
   assert.equal(calls.length, 2);
   assert.equal(calls[1].beforeSeq, 9);
 });
+
+test('结果中的实际路径取代相对调用路径，同一次编辑的上下文片段分别保留且不估算净行数', async () => {
+  const path = '/ws/one.txt';
+  const edit = event('tool/call', 2, { name: 'edit', callId: 'a', arguments: { file_path: 'one.txt' } });
+  const hunks = [{ oldText: 'header\na', newText: 'header\nb' }, { oldText: 'c\nend', newText: 'd\nend' }];
+  for (const count of [1, 2]) {
+    const result = event('tool/result', 3, { message: { source: { callId: 'a' } },
+      meta: { path, diffs: hunks.slice(0, count).map(h => ({ path, ...h })) } });
+    const ctx = context([event('turn/start', 1), edit, result]);
+    const { body } = await call(ctx, { sessionId: 's', turn: '1', report: '1' });
+    assert.deepEqual(body.files, [count === 1 ? { path, fragment: true, ...hunks[0] } : { path, hunks }]);
+    assert.equal(body.truncated, true);
+    assert.deepEqual(body.report.files, [{ path }]);
+    assert.equal(body.report.partial, true);
+  }
+  const failed = event('tool/result', 3, { message: { toolCallId: 'a' }, meta: { exitCode: 1 } });
+  const { body } = await call(context([event('turn/start', 1), edit, failed]), { sessionId: 's', turn: '1', report: '1' });
+  assert.deepEqual(body.files, []);
+  assert.equal(body.report.failures[0].count, 1);
+});
+
+test('apply_patch 只计已确认的文件，不把请求路径或中断后的未执行项当成产出', async () => {
+  const events = [event('turn/start', 1)];
+  const add = (id, text, stopped) => {
+    events.push(event('tool/call', events.length + 1, { name: 'apply_patch', callId: id,
+      arguments: { input: '*** Add File: guess.txt' } }));
+    events.push(event('tool/result', events.length + 1, { message: { toolCallId: id,
+      content: [{ type: 'text', text }] }, meta: { stopped, diffs: [] } }));
+  };
+  add('a', 'Success. Updated the following files:\nA /ws/one.txt', false);
+  add('b', 'Patch stopped after 1 of 2 operations.\nCompleted:\nD /ws/two.txt\nFailed:\nM /ws/three.txt', true);
+  const { body } = await call(context(events), { sessionId: 's', turn: '1', report: '1' });
+  assert.deepEqual(body.files, [{ path: '/ws/one.txt' }, { path: '/ws/two.txt' }]);
+  assert.deepEqual(body.report.files, body.files);
+  assert.equal(body.report.partial, true);
+});
+
+test('直播领先时两个报告入口与对照详情使用同一份文件事实，并标记统计尚未追平', async () => {
+  const begin = event('turn/start', 1);
+  const ctx = context([begin]);
+  noteLiveEvent(ctx, 's', begin);
+  noteLiveEvent(ctx, 's', event('tool/result', 2, { message: { source: { callId: 'a' } },
+    meta: { diffs: [{ path: 'live', oldText: 'old', newText: 'new' }] } }));
+  for (const report of ['1', 'only']) {
+    const { body } = await call(ctx, { sessionId: 's', turn: '1', report });
+    assert.deepEqual(body.report.files.map(f => f.path), ['live']);
+    assert.equal(body.report.partial, true);
+    if (report === '1') assert.equal(body.files[0].path, 'live');
+    else assert.equal(body.files, undefined);
+  }
+});

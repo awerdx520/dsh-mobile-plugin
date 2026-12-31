@@ -52,3 +52,9 @@ test('账形状不对时按空账处理，不抛错', () => {
   assert.deepEqual(mergeFailedTurn([{ bad: true }, null, 'x'], failed(1, 1000)), [{ turn: 1, endedAt: 1000 }]);
   assert.deepEqual(pendingFailedTurns(null, 0), []);
 });
+
+test('倒序补回历史失败仍按轮号保留最近五轮', () => {
+  let account = [];
+  for (const turn of [8, 7, 6, 5, 4, 3, 2, 1]) account = mergeFailedTurn(account, failed(turn, turn * 1000));
+  assert.deepEqual(account.map(item => item.turn), [4, 5, 6, 7, 8]);
+});
